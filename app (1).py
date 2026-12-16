@@ -1,0 +1,267 @@
+import os
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from imblearn.over_sampling import SMOTENC
+from imblearn.pipeline import Pipeline
+from sklearn.compose import make_column_transformer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, confusion_matrix
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.preprocessing import StandardScaler, OrdinalEncoder, OneHotEncoder
+
+BURGUNDY, RED, GOLD, GREEN, CHARCOAL = '#74182D', '#B51F2B', '#D5AD27', '#007D65', '#383838'
+PALET = [BURGUNDY, GOLD, GREEN, '#D45A1C', '#2869A8', '#858585', RED]
+STATUS = {'Canceled': BURGUNDY, 'Not_Canceled': GREEN}
+
+# fitur hasil feature selection di notebook
+FITUR = ['no_of_weekend_nights', 'no_of_week_nights', 'required_car_parking_space', 'room_type_reserved',
+         'lead_time', 'arrival_year', 'arrival_month', 'arrival_date', 'market_segment_type',
+         'avg_price_per_room', 'no_of_special_requests']
+CAT = ['room_type_reserved', 'market_segment_type']
+
+st.set_page_config(page_title='Hotel Cancellation Dashboard', layout='wide')
+st.markdown(f"""<style>
+[data-testid="stSidebar"] {{background:{BURGUNDY};}}
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] label p, [data-testid="stSidebar"] h3 {{color:white;}}
+[data-testid="stSidebar"] button {{background:{GOLD}; border:0;}}
+[data-testid="stSidebar"] button p {{color:#222;}}
+.judul {{background:{BURGUNDY}; color:white; padding:16px 22px; border-left:8px solid {GOLD};
+        border-radius:6px; font:700 26px Georgia, serif; margin-bottom:12px;}}
+[data-testid="stMetric"] {{border:1px solid #E5E1DC; border-top:4px solid {GOLD}; border-radius:8px; padding:12px;}}
+h3 {{font-family:Georgia, serif; color:{BURGUNDY};}}
+</style>""", unsafe_allow_html=True)
+
+
+@st.cache_data
+def load_data():
+    path = 'hotel_reservations.csv'
+    url = 'https://drive.google.com/uc?id=11iIlkzbY2g3tto3xCFebuLlsNygTLOUf'
+    d = pd.read_csv(path if os.path.exists(path) else url)
+    d['total_nights'] = d.no_of_weekend_nights + d.no_of_week_nights
+    return d
+
+
+@st.cache_resource(show_spinner='Melatih model, tunggu sebentar...')
+def train(d):
+    X, y = d[FITUR], (d.booking_status == 'Canceled').astype(int)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+    num = [c for c in FITUR if c not in CAT]
+    idx = list(range(len(num), len(FITUR)))
+
+    def build(model, smote):
+        steps = [('prep', make_column_transformer(
+            (StandardScaler(), num),
+            (OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1), CAT), sparse_threshold=0))]
+        if smote:
+            steps.append(('smote', SMOTENC(categorical_features=idx, random_state=42)))
+        steps.append(('ohe', make_column_transformer((OneHotEncoder(handle_unknown='ignore'), idx),
+                                                     remainder='passthrough', sparse_threshold=0)))
+        steps.append(('model', model))
+        return Pipeline(steps).fit(X_train, y_train)
+
+    rf = lambda: RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1)
+    models = {'Random Forest + SMOTE': build(rf(), True), 'Random Forest': build(rf(), False),
+              'Naive Bayes + SMOTE': build(GaussianNB(), True), 'Naive Bayes': build(GaussianNB(), False)}
+
+    hasil, cm = [], {}
+    for n, m in models.items():
+        pred, prob = m.predict(X_test), m.predict_proba(X_test)[:, 1]
+        cm[n] = confusion_matrix(y_test, pred)
+        hasil.append({'Model': n, 'Accuracy': accuracy_score(y_test, pred), 'Precision': precision_score(y_test, pred),
+                      'Recall': recall_score(y_test, pred), 'F1': f1_score(y_test, pred),
+                      'AUC': roc_auc_score(y_test, prob)})
+    return models, pd.DataFrame(hasil), cm
+
+
+def show(fig, judul):
+    fig.update_layout(title=judul, template='plotly_white', font_color=CHARCOAL, title_font_color=BURGUNDY)
+    st.plotly_chart(fig, theme=None)
+
+
+def rate_bar(d, col, judul):
+    t = pd.crosstab(d[col], d.booking_status, normalize='index') * 100
+    show(px.bar(t, orientation='h', color_discrete_map=STATUS, labels={'value': 'Persentase (%)'}), judul)
+
+
+df = load_data()
+models, hasil, cm = train(df)
+
+# ---------- sidebar ----------
+ss = st.session_state
+ss.setdefault('page', 1)
+
+
+def reset():
+    for k in ['Year', 'Month', 'Status', 'Meal Plan']:
+        ss[k] = []
+    ss.page = 1
+
+
+def geser(n):
+    ss.page += n
+
+
+data = df
+with st.sidebar:
+    st.subheader('Filters')
+    for label, col in [('Year', 'arrival_year'), ('Month', 'arrival_month'),
+                       ('Status', 'booking_status'), ('Meal Plan', 'type_of_meal_plan')]:
+        pilih = st.multiselect(label, sorted(df[col].unique()), key=label)
+        if pilih:
+            data = data[data[col].isin(pilih)]
+    st.button('Reset Filters', on_click=reset, width='stretch')
+
+    st.subheader('Pagination')
+    per_page = st.selectbox('Rows per page', [25, 50, 100, 500])
+    total = max(1, -(-len(data) // per_page))
+    ss.page = min(max(ss.page, 1), total)
+    a, b = st.columns(2)
+    a.button('◀ Prev', on_click=geser, args=(-1,))
+    b.button('Next ▶', on_click=geser, args=(1,))
+    st.markdown(f"<p style='color:white'>Page {ss.page} / {total}</p>", unsafe_allow_html=True)
+
+    st.subheader('Export')
+    st.download_button('Download CSV', data.to_csv(index=False), 'hotel_filtered.csv')
+
+st.markdown('<div class="judul">Hotel Revenue Management Dashboard</div>', unsafe_allow_html=True)
+home, desc, batal, summ, tab_data, perf, predik = st.tabs(
+    ['Home', 'Descriptive Charts', 'Cancellation Analysis', 'Summary', 'Data', 'Model Performance', 'Prediction'])
+
+if data.empty:
+    st.warning('Tidak ada data untuk filter ini. Klik Reset Filters.')
+    data = df
+
+lost = data[data.booking_status == 'Canceled']
+
+with home:
+    a, b, c, d = st.columns(4)
+    a.metric('Total Bookings', f'{len(data):,}')
+    b.metric('Cancellation Rate', f'{len(lost) / len(data):.2%}')
+    c.metric('Average Daily Rate', f'{data.avg_price_per_room.mean():,.2f}')
+    d.metric('Nilai Booking Batal', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}')
+    st.subheader('Latar Belakang')
+    st.write('Pembatalan reservasi menyebabkan potensi kehilangan pendapatan dan menyulitkan penentuan batas '
+             'overbooking. Dashboard ini memprediksi risiko batal dengan Naive Bayes dan Random Forest, '
+             'tanpa dan dengan SMOTE.')
+    st.subheader('Dataset')
+    st.write(f'{len(df):,} reservasi: detail menginap, tamu, kamar, segmen pasar, harga, dan status booking.')
+
+with desc:
+    a, b = st.columns(2)
+    with a:
+        orang = data[['no_of_adults', 'no_of_children']].sum()
+        show(px.pie(values=orang.values, names=['Adults', 'Children'], hole=0.45,
+                    color_discrete_sequence=PALET), 'Adults vs Children')
+        adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
+        show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type',
+                    color_discrete_sequence=PALET), 'Average Daily Rate per Market Segment')
+    with b:
+        show(px.histogram(data, x='total_nights', color_discrete_sequence=[GOLD]), 'Distribusi Total Nights')
+        musim = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3])
+        v = musim.value_counts()
+        show(px.pie(values=v.values, names=v.index, hole=0.45, color_discrete_sequence=PALET),
+             'Tamu per Musim')
+
+with batal:
+    a, b = st.columns(2)
+    with a:
+        rate_bar(data, 'room_type_reserved', 'Status per Tipe Kamar')
+        adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
+        show(px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
+                    color_discrete_map=STATUS), 'Average Daily Rate per Status')
+        t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
+        t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
+        show(px.line(t, x='bulan', y='jumlah', color='booking_status', markers=True,
+                     color_discrete_map=STATUS), 'Monthly Booking Trend')
+    with b:
+        rate_bar(data, 'market_segment_type', 'Cancellation Rate per Market Segment')
+        show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
+                        color='booking_status', color_discrete_map=STATUS, opacity=0.5),
+             'Lead Time vs Daily Rate (sampel)')
+        show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent',
+                          color_discrete_map=STATUS), 'Distribusi Status per Lead Time (%)')
+
+with summ:
+    s = data.describe(include='all').T
+    s['missing'] = data.isna().sum()
+    st.dataframe(s.astype(str).replace('nan', ''), height=780)
+
+with tab_data:
+    awal = (ss.page - 1) * per_page
+    st.dataframe(data.iloc[awal:awal + per_page], hide_index=True, height=600)
+
+with perf:
+    st.caption('Dihitung pada data testing (20%), tidak terpengaruh filter.')
+    st.dataframe(hasil.round(4), hide_index=True)
+    show(px.bar(hasil.melt('Model'), x='Model', y='value', color='variable', barmode='group',
+                color_discrete_sequence=PALET), 'Perbandingan Model')
+    m = st.selectbox('Confusion matrix untuk', list(models))
+    show(px.imshow(cm[m], text_auto=True, x=['Not_Canceled', 'Canceled'], y=['Not_Canceled', 'Canceled'],
+                   labels={'x': 'Prediksi', 'y': 'Aktual'}, color_continuous_scale=['#FFFFFF', BURGUNDY]), m)
+
+
+def risiko(p):
+    return 'High' if p > 0.7 else 'Medium' if p > 0.4 else 'Low'
+
+
+with predik:
+    pilih = st.multiselect('Pilih model prediksi', list(models), default=['Random Forest + SMOTE'])
+    batas = st.slider('Batas probabilitas dianggap batal', 0.1, 0.9, 0.5, 0.05)
+    cara = st.radio('Cara input', ['Isi manual', 'Upload CSV'], horizontal=True)
+
+    if not pilih:
+        st.info('Pilih minimal satu model.')
+
+    elif cara == 'Isi manual':
+        with st.form('baru'):
+            kolom = st.columns(3)
+            isi = {}
+            for i, f in enumerate(FITUR):
+                with kolom[i % 3]:
+                    if f in CAT:
+                        isi[f] = st.selectbox(f, sorted(df[f].unique()))
+                    elif f == 'required_car_parking_space':
+                        isi[f] = st.selectbox(f, [0, 1])
+                    else:
+                        tipe = float if f == 'avg_price_per_room' else int
+                        isi[f] = st.number_input(f, min_value=tipe(0 if f != 'arrival_year' else 2017),
+                                                 value=tipe(df[f].median()))
+            kirim = st.form_submit_button('Predict Cancellation', type='primary')
+
+        if kirim:
+            x = pd.DataFrame([isi])
+            out = []
+            for n in pilih:
+                p = models[n].predict_proba(x)[0, 1]
+                out.append({'Model': n, 'Probabilitas Batal': p,
+                            'Prediksi': 'Canceled' if p >= batas else 'Not_Canceled', 'Risiko': risiko(p)})
+            for kol, r in zip(st.columns(len(out)), out):
+                kol.metric(r['Model'], f"{r['Probabilitas Batal']:.1%}")
+                (kol.error if r['Prediksi'] == 'Canceled' else kol.success)(f"{r['Prediksi']} ({r['Risiko']} risk)")
+            ss.riwayat = ss.get('riwayat', []) + [{**isi, **r} for r in out]
+
+        if ss.get('riwayat'):
+            st.subheader('Riwayat Prediksi')
+            h = pd.DataFrame(ss.riwayat)
+            st.dataframe(h, hide_index=True)
+            st.download_button('Download riwayat', h.to_csv(index=False), 'riwayat_prediksi.csv')
+
+    else:
+        st.download_button('Download template CSV', df[FITUR].head(3).to_csv(index=False), 'template.csv')
+        file = st.file_uploader('Upload data baru', type='csv')
+        if file:
+            baru = pd.read_csv(file)
+            kurang = [f for f in FITUR if f not in baru.columns]
+            if kurang:
+                st.error(f'Kolom belum ada: {", ".join(kurang)}')
+            elif baru[FITUR].isna().any().any():
+                st.error('Masih ada sel kosong. Lengkapi dulu lalu upload ulang.')
+            else:
+                for n in pilih:
+                    p = models[n].predict_proba(baru[FITUR])[:, 1]
+                    baru[f'Prob {n}'] = p.round(4)
+                    baru[f'Prediksi {n}'] = ['Canceled' if v >= batas else 'Not_Canceled' for v in p]
+                st.dataframe(baru, hide_index=True)
+                st.download_button('Download hasil', baru.to_csv(index=False), 'hasil_prediksi.csv')
