@@ -100,6 +100,13 @@ def rate_bar(d, col, judul, label, urut=True):
         st.caption(f'Highest risk: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% canceled.')
 
 
+def kartu(kolom, label, nilai, warna):
+    kolom.markdown(f"""<div style="border:1px solid {warna}55; border-top:5px solid {warna}; background:{warna}12;
+    border-radius:8px; padding:14px 16px; margin-bottom:12px">
+    <div style="color:{CHARCOAL}; font-size:14px">{label}</div>
+    <div style="color:{warna}; font:700 32px Georgia, serif">{nilai}</div></div>""", unsafe_allow_html=True)
+
+
 df = load_data()
 models, hasil, cm = train(df)
 
@@ -152,10 +159,10 @@ lost = data[data.booking_status == 'Canceled']
 
 with home:
     a, b, c, d = st.columns(4)
-    a.metric('Total Bookings', f'{len(data):,}')
-    b.metric('Cancellation Rate', f'{len(lost) / len(data):.2%}')
-    c.metric('Average Daily Rate', f'{data.avg_price_per_room.mean():,.2f}')
-    d.metric('Canceled Booking Value', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}')
+    kartu(a, 'Total Bookings', f'{len(data):,}', '#A8861C')
+    kartu(b, 'Cancellation Rate', f'{len(lost) / len(data):.2%}', RED)
+    kartu(c, 'Average Daily Rate', f'{data.avg_price_per_room.mean():,.2f}', GREEN)
+    kartu(d, 'Canceled Booking Value', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}', BURGUNDY)
     t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
     t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
     show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
