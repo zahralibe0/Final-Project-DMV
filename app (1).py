@@ -15,7 +15,7 @@ BURGUNDY, RED, GOLD, GREEN, CHARCOAL = '#74182D', '#B51F2B', '#D5AD27', '#007D65
 PALET = [BURGUNDY, GOLD, GREEN, '#D45A1C', '#2869A8', '#858585', RED]
 STATUS = {'Canceled': BURGUNDY, 'Not_Canceled': GREEN}
 
-# fitur hasil feature selection di notebook
+# features chosen by feature selection in the notebook
 FITUR = ['no_of_weekend_nights', 'no_of_week_nights', 'required_car_parking_space', 'room_type_reserved',
          'lead_time', 'arrival_year', 'arrival_month', 'arrival_date', 'market_segment_type',
          'avg_price_per_room', 'no_of_special_requests']
@@ -43,7 +43,7 @@ def load_data():
     return d
 
 
-@st.cache_resource(show_spinner='Melatih model, tunggu sebentar...')
+@st.cache_resource(show_spinner='Training models, please wait...')
 def train(d):
     X, y = d[FITUR], (d.booking_status == 'Canceled').astype(int)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
@@ -88,7 +88,7 @@ def rate_bar(d, col, judul, label, urut=True):
     if urut:
         t = t.sort_values('Canceled')
     t.index = t.index.astype(str)
-    fig = px.bar(t, orientation='h', color_discrete_map=STATUS, labels={'value': 'Persentase (%)'})
+    fig = px.bar(t, orientation='h', color_discrete_map=STATUS, labels={'value': 'Percentage (%)'})
     fig.update_traces(texttemplate='%{x:.0f}%', textposition='inside', insidetextanchor='middle')
     fig.update_layout(uniformtext_minsize=11, uniformtext_mode='hide')
     fig.update_yaxes(title='', type='category')
@@ -97,7 +97,7 @@ def rate_bar(d, col, judul, label, urut=True):
     n = d[col].value_counts()
     cukup = t[t.index.isin(n[n >= 30].index.astype(str))].Canceled
     if len(cukup) > 1 and d.booking_status.nunique() > 1:
-        st.caption(f'Paling rawan: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% batal.')
+        st.caption(f'Highest risk: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% canceled.')
 
 
 df = load_data()
@@ -145,7 +145,7 @@ home, desc, batal, summ, tab_data, perf, predik = st.tabs(
     ['Home', 'Descriptive Charts', 'Cancellation Analysis', 'Summary', 'Data', 'Model Performance', 'Prediction'])
 
 if data.empty:
-    st.warning('Tidak ada data untuk filter ini. Klik Reset Filters.')
+    st.warning('No data for these filters. Click Reset Filters.')
     data = df
 
 lost = data[data.booking_status == 'Canceled']
@@ -155,17 +155,17 @@ with home:
     a.metric('Total Bookings', f'{len(data):,}')
     b.metric('Cancellation Rate', f'{len(lost) / len(data):.2%}')
     c.metric('Average Daily Rate', f'{data.avg_price_per_room.mean():,.2f}')
-    d.metric('Nilai Booking Batal', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}')
+    d.metric('Canceled Booking Value', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}')
     t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
     t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
     show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
-                labels={'bulan': '', 'jumlah': 'Reservasi'}), 'Kedatangan per Bulan', 450)
-    st.subheader('Latar Belakang')
-    st.write('Pembatalan reservasi menyebabkan potensi kehilangan pendapatan dan menyulitkan penentuan batas '
-             'overbooking. Dashboard ini memprediksi risiko batal dengan Naive Bayes dan Random Forest, '
-             'tanpa dan dengan SMOTE.')
+                labels={'bulan': '', 'jumlah': 'Bookings'}), 'Monthly Arrivals', 450)
+    st.subheader('Background')
+    st.write('Reservation cancellations can lead to lost revenue and make overbooking limits harder to set. '
+             'This dashboard predicts cancellation risk using Naive Bayes and Random Forest, '
+             'with and without SMOTE.')
     st.subheader('Dataset')
-    st.write(f'{len(df):,} reservasi: detail menginap, tamu, kamar, segmen pasar, harga, dan status booking.')
+    st.write(f'{len(df):,} reservations: stay details, guests, rooms, market segments, prices, and booking status.')
 
 with desc:
     a, b = st.columns(2)
@@ -175,40 +175,40 @@ with desc:
                     color_discrete_sequence=PALET), 'Adults vs Children')
         adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
         show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type',
-                    color_discrete_sequence=PALET), 'Average Daily Rate per Market Segment')
+                    color_discrete_sequence=PALET), 'Average Daily Rate by Market Segment')
     with b:
-        show(px.histogram(data, x='total_nights', color_discrete_sequence=[GOLD]), 'Distribusi Total Nights')
+        show(px.histogram(data, x='total_nights', color_discrete_sequence=[GOLD]), 'Total Nights Distribution')
         musim = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3])
         v = musim.value_counts()
         show(px.pie(values=v.values, names=v.index, hole=0.45, color_discrete_sequence=PALET),
-             'Tamu per Musim')
+             'Guests by Season')
 
 with batal:
     jarak = data.assign(jarak=pd.cut(data.lead_time, [-1, 30, 90, 180, 365, 999],
-                        labels=['0-30 hari', '31-90 hari', '91-180 hari', '181-365 hari', '> 1 tahun']).astype(str))
-    urutan = ['0-30 hari', '31-90 hari', '91-180 hari', '181-365 hari', '> 1 tahun']
+                        labels=['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']).astype(str))
+    urutan = ['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']
     jarak['jarak'] = pd.Categorical(jarak.jarak, urutan, ordered=True).remove_unused_categories()
     a, b = st.columns(2, gap='large')
     with a:
-        rate_bar(jarak, 'jarak', 'Makin jauh hari pesannya?', 'pesan', urut=False)
-        rate_bar(data, 'no_of_special_requests', 'Jumlah Permintaan Khusus', 'jumlah permintaan', urut=False)
+        rate_bar(jarak, 'jarak', 'How Far Ahead Do Guests Book?', 'lead time', urut=False)
+        rate_bar(data, 'no_of_special_requests', 'Number of Special Requests', 'special requests', urut=False)
     with b:
-        rate_bar(data, 'market_segment_type', 'Dari mana pesannya?', 'segmen')
-        rate_bar(data, 'room_type_reserved', 'Tipe Kamar', 'kamar')
+        rate_bar(data, 'market_segment_type', 'Where Do Bookings Come From?', 'segment')
+        rate_bar(data, 'room_type_reserved', 'Room Type', 'room')
 
     a, b = st.columns(2, gap='large')
     with a:
         adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
         fig = px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
                      color_discrete_map=STATUS, text_auto='.1f',
-                     labels={'booking_status': '', 'avg_price_per_room': 'Harga rata-rata'})
-        show(fig, 'Average Daily Rate per Status')
+                     labels={'booking_status': '', 'avg_price_per_room': 'Average price'})
+        show(fig, 'Average Daily Rate by Status')
     with b:
         show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
                         color='booking_status', color_discrete_map=STATUS, opacity=0.5),
-             'Lead Time vs Daily Rate (sampel)')
+             'Lead Time vs Daily Rate (sample)')
     show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent',
-                      color_discrete_map=STATUS), 'Distribusi Status per Lead Time (%)')
+                      color_discrete_map=STATUS), 'Booking Status by Lead Time (%)')
 
 with summ:
     s = data.describe(include='all').T
@@ -220,13 +220,13 @@ with tab_data:
     st.dataframe(data.iloc[awal:awal + per_page], hide_index=True, height=600)
 
 with perf:
-    st.caption('Dihitung pada data testing (20%), tidak terpengaruh filter.')
+    st.caption('Calculated on the test data (20%), not affected by filters.')
     st.dataframe(hasil.round(4), hide_index=True)
     show(px.bar(hasil.melt('Model'), x='Model', y='value', color='variable', barmode='group',
-                color_discrete_sequence=PALET), 'Perbandingan Model')
-    m = st.selectbox('Confusion matrix untuk', list(models))
+                color_discrete_sequence=PALET), 'Model Comparison')
+    m = st.selectbox('Confusion matrix for', list(models))
     show(px.imshow(cm[m], text_auto=True, x=['Not_Canceled', 'Canceled'], y=['Not_Canceled', 'Canceled'],
-                   labels={'x': 'Prediksi', 'y': 'Aktual'}, color_continuous_scale=['#FFFFFF', BURGUNDY]), m)
+                   labels={'x': 'Predicted', 'y': 'Actual'}, color_continuous_scale=['#FFFFFF', BURGUNDY]), m)
 
 
 def risiko(p):
@@ -234,14 +234,14 @@ def risiko(p):
 
 
 with predik:
-    pilih = st.multiselect('Pilih model prediksi', list(models), default=['Random Forest + SMOTE'])
-    batas = st.slider('Batas probabilitas dianggap batal', 0.1, 0.9, 0.5, 0.05)
-    cara = st.radio('Cara input', ['Isi manual', 'Upload CSV'], horizontal=True)
+    pilih = st.multiselect('Choose prediction models', list(models), default=['Random Forest + SMOTE'])
+    batas = st.slider('Probability threshold for cancellation', 0.1, 0.9, 0.5, 0.05)
+    cara = st.radio('Input method', ['Manual input', 'Upload CSV'], horizontal=True)
 
     if not pilih:
-        st.info('Pilih minimal satu model.')
+        st.info('Choose at least one model.')
 
-    elif cara == 'Isi manual':
+    elif cara == 'Manual input':
         with st.form('baru'):
             kolom = st.columns(3)
             isi = {}
@@ -262,33 +262,33 @@ with predik:
             out = []
             for n in pilih:
                 p = models[n].predict_proba(x)[0, 1]
-                out.append({'Model': n, 'Probabilitas Batal': p,
-                            'Prediksi': 'Canceled' if p >= batas else 'Not_Canceled', 'Risiko': risiko(p)})
+                out.append({'Model': n, 'Cancel Probability': p,
+                            'Prediction': 'Canceled' if p >= batas else 'Not_Canceled', 'Risk': risiko(p)})
             for kol, r in zip(st.columns(len(out)), out):
-                kol.metric(r['Model'], f"{r['Probabilitas Batal']:.1%}")
-                (kol.error if r['Prediksi'] == 'Canceled' else kol.success)(f"{r['Prediksi']} ({r['Risiko']} risk)")
+                kol.metric(r['Model'], f"{r['Cancel Probability']:.1%}")
+                (kol.error if r['Prediction'] == 'Canceled' else kol.success)(f"{r['Prediction']} ({r['Risk']} risk)")
             ss.riwayat = ss.get('riwayat', []) + [{**isi, **r} for r in out]
 
         if ss.get('riwayat'):
-            st.subheader('Riwayat Prediksi')
+            st.subheader('Prediction History')
             h = pd.DataFrame(ss.riwayat)
             st.dataframe(h, hide_index=True)
-            st.download_button('Download riwayat', h.to_csv(index=False), 'riwayat_prediksi.csv')
+            st.download_button('Download history', h.to_csv(index=False), 'prediction_history.csv')
 
     else:
         st.download_button('Download template CSV', df[FITUR].head(3).to_csv(index=False), 'template.csv')
-        file = st.file_uploader('Upload data baru', type='csv')
+        file = st.file_uploader('Upload new data', type='csv')
         if file:
             baru = pd.read_csv(file)
             kurang = [f for f in FITUR if f not in baru.columns]
             if kurang:
-                st.error(f'Kolom belum ada: {", ".join(kurang)}')
+                st.error(f'Missing columns: {", ".join(kurang)}')
             elif baru[FITUR].isna().any().any():
-                st.error('Masih ada sel kosong. Lengkapi dulu lalu upload ulang.')
+                st.error('Some cells are empty. Fill them in and upload again.')
             else:
                 for n in pilih:
                     p = models[n].predict_proba(baru[FITUR])[:, 1]
                     baru[f'Prob {n}'] = p.round(4)
-                    baru[f'Prediksi {n}'] = ['Canceled' if v >= batas else 'Not_Canceled' for v in p]
+                    baru[f'Prediction {n}'] = ['Canceled' if v >= batas else 'Not_Canceled' for v in p]
                 st.dataframe(baru, hide_index=True)
-                st.download_button('Download hasil', baru.to_csv(index=False), 'hasil_prediksi.csv')
+                st.download_button('Download results', baru.to_csv(index=False), 'prediction_results.csv')
