@@ -75,14 +75,29 @@ def train(d):
     return models, pd.DataFrame(hasil), cm
 
 
-def show(fig, judul):
-    fig.update_layout(title=judul, template='plotly_white', font_color=CHARCOAL, title_font_color=BURGUNDY)
-    st.plotly_chart(fig, theme=None)
+def show(fig, judul, tinggi=430):
+    fig.update_layout(title=judul, template='plotly_white', font_color=CHARCOAL, title_font_color=BURGUNDY,
+                      title_font_size=19, height=tinggi, legend_title_text='', margin=dict(l=10, r=10, t=60, b=90),
+                      legend=dict(orientation='h', x=0.5, xanchor='center', y=-0.22))
+    st.plotly_chart(fig, theme=None, config={'displayModeBar': False})
 
 
-def rate_bar(d, col, judul):
-    t = pd.crosstab(d[col], d.booking_status, normalize='index') * 100
-    show(px.bar(t, orientation='h', color_discrete_map=STATUS, labels={'value': 'Persentase (%)'}), judul)
+def rate_bar(d, col, judul, label, urut=True):
+    t = pd.crosstab(d[col], d.booking_status, normalize='index')
+    t = t.reindex(columns=['Canceled', 'Not_Canceled'], fill_value=0) * 100
+    if urut:
+        t = t.sort_values('Canceled')
+    t.index = t.index.astype(str)
+    fig = px.bar(t, orientation='h', color_discrete_map=STATUS, labels={'value': 'Persentase (%)'})
+    fig.update_traces(texttemplate='%{x:.0f}%', textposition='inside', insidetextanchor='middle')
+    fig.update_layout(uniformtext_minsize=11, uniformtext_mode='hide')
+    fig.update_yaxes(title='', type='category')
+    show(fig, judul)
+
+    n = d[col].value_counts()
+    cukup = t[t.index.isin(n[n >= 30].index.astype(str))].Canceled
+    if len(cukup) > 1 and d.booking_status.nunique() > 1:
+        st.caption(f'Paling rawan: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% batal.')
 
 
 df = load_data()
@@ -141,6 +156,10 @@ with home:
     b.metric('Cancellation Rate', f'{len(lost) / len(data):.2%}')
     c.metric('Average Daily Rate', f'{data.avg_price_per_room.mean():,.2f}')
     d.metric('Nilai Booking Batal', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}')
+    t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
+    t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
+    show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
+                labels={'bulan': '', 'jumlah': 'Reservasi'}), 'Kedatangan per Bulan', 450)
     st.subheader('Latar Belakang')
     st.write('Pembatalan reservasi menyebabkan potensi kehilangan pendapatan dan menyulitkan penentuan batas '
              'overbooking. Dashboard ini memprediksi risiko batal dengan Naive Bayes dan Random Forest, '
@@ -165,23 +184,31 @@ with desc:
              'Tamu per Musim')
 
 with batal:
-    a, b = st.columns(2)
+    jarak = data.assign(jarak=pd.cut(data.lead_time, [-1, 30, 90, 180, 365, 999],
+                        labels=['0-30 hari', '31-90 hari', '91-180 hari', '181-365 hari', '> 1 tahun']).astype(str))
+    urutan = ['0-30 hari', '31-90 hari', '91-180 hari', '181-365 hari', '> 1 tahun']
+    jarak['jarak'] = pd.Categorical(jarak.jarak, urutan, ordered=True).remove_unused_categories()
+    a, b = st.columns(2, gap='large')
     with a:
-        rate_bar(data, 'room_type_reserved', 'Status per Tipe Kamar')
-        adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
-        show(px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
-                    color_discrete_map=STATUS), 'Average Daily Rate per Status')
-        t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
-        t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
-        show(px.line(t, x='bulan', y='jumlah', color='booking_status', markers=True,
-                     color_discrete_map=STATUS), 'Monthly Booking Trend')
+        rate_bar(jarak, 'jarak', 'Makin jauh hari pesannya?', 'pesan', urut=False)
+        rate_bar(data, 'no_of_special_requests', 'Jumlah Permintaan Khusus', 'jumlah permintaan', urut=False)
     with b:
-        rate_bar(data, 'market_segment_type', 'Cancellation Rate per Market Segment')
+        rate_bar(data, 'market_segment_type', 'Dari mana pesannya?', 'segmen')
+        rate_bar(data, 'room_type_reserved', 'Tipe Kamar', 'kamar')
+
+    a, b = st.columns(2, gap='large')
+    with a:
+        adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
+        fig = px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
+                     color_discrete_map=STATUS, text_auto='.1f',
+                     labels={'booking_status': '', 'avg_price_per_room': 'Harga rata-rata'})
+        show(fig, 'Average Daily Rate per Status')
+    with b:
         show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
                         color='booking_status', color_discrete_map=STATUS, opacity=0.5),
              'Lead Time vs Daily Rate (sampel)')
-        show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent',
-                          color_discrete_map=STATUS), 'Distribusi Status per Lead Time (%)')
+    show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent',
+                      color_discrete_map=STATUS), 'Distribusi Status per Lead Time (%)')
 
 with summ:
     s = data.describe(include='all').T
