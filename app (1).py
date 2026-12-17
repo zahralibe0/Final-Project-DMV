@@ -225,12 +225,33 @@ with home:
     t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
     show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
                 labels={'bulan': '', 'jumlah': 'Bookings'}), 'Monthly Arrivals', 450)
-    st.subheader('Background')
-    st.write('Reservation cancellations can lead to lost revenue and make overbooking limits harder to set. '
-             'This dashboard predicts cancellation risk using Naive Bayes and Random Forest, '
-             'with and without SMOTE.')
-    st.subheader('Dataset')
-    st.write(f'{len(df):,} reservations: stay details, guests, rooms, market segments, prices, and booking status.')
+
+st.markdown("""
+<div style="color:#D5AD27; font-family:Georgia;
+            font-size:21px; font-weight:bold; margin-top:20px;">
+    📖 Background
+</div>
+<div style="color:#E8DCC8; font-size:14px; line-height:1.8;">
+    Reservation cancellations can lead to lost revenue and make
+    overbooking limits harder to set. This dashboard predicts
+    cancellation risk using Naive Bayes and Random Forest,
+    with and without SMOTE.
+</div>
+
+<div style="color:#D5AD27; font-family:Georgia;
+            font-size:21px; font-weight:bold; margin-top:22px;">
+    🗂️ Dataset
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown(f"""
+<div style="color:#E8DCC8; font-size:14px; line-height:1.8;">
+    <b style="color:#D5AD27;">{len(df):,} reservations</b> containing
+    stay details, guest information, room types, market segments,
+    prices, and booking status.
+</div>
+""", unsafe_allow_html=True)
+
 
 with desc:
     a, b = st.columns(2)
