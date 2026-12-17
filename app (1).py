@@ -227,18 +227,18 @@ with home:
                 labels={'bulan': '', 'jumlah': 'Bookings'}), 'Monthly Arrivals', 450)
 
 st.markdown("""
-<div style="color:#D5AD27; font-family:Georgia;
+<div style="color:#291D19; font-family:Georgia;
             font-size:21px; font-weight:bold; margin-top:20px;">
     📖 Background
 </div>
-<div style="color:#E8DCC8; font-size:14px; line-height:1.8;">
+<div style="color:#291D19; font-size:14px; line-height:1.8;">
     Reservation cancellations can lead to lost revenue and make
     overbooking limits harder to set. This dashboard predicts
     cancellation risk using Naive Bayes and Random Forest,
     with and without SMOTE.
 </div>
 
-<div style="color:#D5AD27; font-family:Georgia;
+<div style="color:#291D19; font-family:Georgia;
             font-size:21px; font-weight:bold; margin-top:22px;">
     🗂️ Dataset
 </div>
@@ -246,7 +246,7 @@ st.markdown("""
 
 st.markdown(f"""
 <div style="color:#E8DCC8; font-size:14px; line-height:1.8;">
-    <b style="color:#D5AD27;">{len(df):,} reservations</b> containing
+    <b style="color:#291D19;">{len(df):,} reservations</b> containing
     stay details, guest information, room types, market segments,
     prices, and booking status.
 </div>
