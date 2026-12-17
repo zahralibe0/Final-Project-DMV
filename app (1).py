@@ -245,7 +245,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.markdown(f"""
-<div style="color:#E8DCC8; font-size:14px; line-height:1.8;">
+<div style="color:#291D19; font-size:14px; line-height:1.8;">
     <b style="color:#291D19;">{len(df):,} reservations</b> containing
     stay details, guest information, room types, market segments,
     prices, and booking status.
