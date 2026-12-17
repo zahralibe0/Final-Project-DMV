@@ -34,7 +34,7 @@ h3 {{font-family:Georgia, serif; color:{BURGUNDY};}}
 
 /* LUMOS DARK BACKGROUND */
 .stApp {{
-    background-color: #1C1513;
+    background-color: #FFFFF;
     color: #F5E7C8;
 }}
 
