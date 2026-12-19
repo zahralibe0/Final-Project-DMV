@@ -26,7 +26,8 @@ st.set_page_config(page_title='Hotel Cancellation Dashboard', layout='wide')
 st.markdown(f"""<style>
 .stApp {{background:{BG}; color:{IVORY};}}
 header[data-testid="stHeader"] {{background:transparent;}}
-.block-container {{padding-top:1.2rem; max-width:1500px;}}
+.block-container {{padding:1.2rem 2.4rem 2rem; max-width:none;}}
+[data-testid="stSidebarUserContent"] {{padding-left:1rem; padding-right:1rem;}}
 .stApp p, .stApp label, .stApp li {{color:{IVORY};}}
 [data-testid="stCaptionContainer"] p {{color:{MUTED};}}
 
@@ -47,17 +48,17 @@ header[data-testid="stHeader"] {{background:transparent;}}
 /* header */
 .topbar {{display:flex; align-items:center; gap:18px; background:linear-gradient(90deg,#2C3F49,#1F2E36);
          border:1px solid {LINE}; border-bottom:3px solid {GOLD}; border-radius:10px; padding:10px 18px; margin-bottom:14px;}}
-.b1 {{color:{GOLD}; font:700 12px Georgia, serif; letter-spacing:2px;}}
-.b2 {{color:{IVORY}; font:700 17px Georgia, serif;}}
+.b1 {{color:{GOLD}; font:700 15px Georgia, serif; letter-spacing:3px;}}
+.b2 {{color:{IVORY}; font:700 34px/1.1 Georgia, serif; letter-spacing:1px;}}
 .title {{flex:1; text-align:center; background:#2F4A57; color:{GOLD}; font:700 23px Georgia, serif;
         letter-spacing:1px; padding:10px 20px; border-radius:6px;}}
-.vd {{color:{MUTED}; font-size:11px; letter-spacing:1px; margin-top:3px;}}
+.vd {{color:{MUTED}; font-size:12px; letter-spacing:1px; margin-top:3px;}}
 .vd b {{color:{GOLD};}}
 .valid {{border:1px solid {GOLD}; border-radius:6px; padding:5px 14px; text-align:center; color:{MUTED}; font-size:11px;}}
 .valid b {{display:block; color:{GOLD}; font-size:13px;}}
 .phead {{display:inline-flex; align-items:center; gap:12px; background:linear-gradient(90deg,#33444D,{PANEL});
         border:1px solid {LINE}; border-left:5px solid {GOLD}; border-radius:8px; padding:9px 22px;
-        color:{GOLD}; font:700 22px Georgia, serif;}}
+        color:{GOLD}; font:700 26px Georgia, serif;}}
 .pnote {{color:{MUTED}; font-size:13px; margin:8px 0 16px;}}
 
 /* panels */
@@ -121,7 +122,7 @@ def train(d):
     return models, pd.DataFrame(hasil), cm
 
 
-LOGO = ('<svg width="54" height="54" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1B262C" stroke="#E0B84C" '
+LOGO = ('<svg width="76" height="76" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1B262C" stroke="#E0B84C" '
         'stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="#E0B84C" stroke-dasharray="2 3"/>'
         '<rect x="21" y="19" width="22" height="26" fill="#E0B84C"/><g fill="#1B262C"><rect x="26" y="24" width="4" height="4"/>'
         '<rect x="34" y="24" width="4" height="4"/><rect x="26" y="31" width="4" height="4"/>'
@@ -129,13 +130,17 @@ LOGO = ('<svg width="54" height="54" viewBox="0 0 64 64"><circle cx="32" cy="32"
 PN = [0]
 
 
-def show(fig, judul, tinggi=430, nota=None):
-    fig.update_layout(title=judul, template='plotly_dark', paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                      font_color=IVORY, title_font_color=GOLD, title_font_size=19, title_font_family='Georgia',
-                      height=tinggi, legend_title_text='', margin=dict(l=10, r=10, t=60, b=90),
-                      legend=dict(orientation='h', x=0.5, xanchor='center', y=-0.22))
-    fig.update_xaxes(gridcolor=LINE)
-    fig.update_yaxes(gridcolor=LINE)
+def show(fig, judul, tinggi=430, nota=None, leg=True):
+    fig.update_layout(title=dict(text=judul, x=0.01), template='plotly_dark', paper_bgcolor='rgba(0,0,0,0)',
+                      plot_bgcolor='rgba(0,0,0,0)', font_color=IVORY, title_font_color=GOLD, title_font_size=19,
+                      title_font_family='Georgia', height=tinggi, legend_title_text='', showlegend=leg,
+                      margin=dict(l=10, r=10, t=90, b=30),
+                      legend=dict(orientation='h', x=0.01, xanchor='left', y=1.02, yanchor='bottom'))
+    fig.update_xaxes(gridcolor=LINE, automargin=True)
+    fig.update_yaxes(gridcolor=LINE, automargin=True)
+    for ax in (fig.layout.xaxis, fig.layout.yaxis):
+        if ax.title.text:
+            ax.title.text = ax.title.text.replace('_', ' ').title().replace('(%)', '(%)')
     PN[0] += 1
     with st.container(border=True, key=f'panel{PN[0]}'):
         st.plotly_chart(fig, theme=None, config={'displayModeBar': False})
@@ -259,7 +264,9 @@ if page == 'Descriptive Charts':
                     color_discrete_sequence=PALET), 'Adults vs Children')
         adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
         show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type',
-                    color_discrete_sequence=PALET), 'Average Daily Rate by Market Segment')
+                    color_discrete_sequence=PALET, text_auto='.0f',
+                    labels={'market_segment_type': '', 'avg_price_per_room': 'Average Daily Rate'}),
+             'Average Daily Rate by Market Segment', leg=False)
     with b:
         show(px.histogram(data, x='total_nights', color_discrete_sequence=[GOLD]), 'Total Nights Distribution')
         musim = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3])
@@ -287,7 +294,7 @@ if page == 'Cancellation Analysis':
         fig = px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
                      color_discrete_map=STATUS, text_auto='.1f',
                      labels={'booking_status': '', 'avg_price_per_room': 'Average price'})
-        show(fig, 'Average Daily Rate by Status')
+        show(fig, 'Average Daily Rate by Status', leg=False)
     with b:
         show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
                         color='booking_status', color_discrete_map=STATUS, opacity=0.5),
