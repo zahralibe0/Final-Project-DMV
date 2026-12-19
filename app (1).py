@@ -33,7 +33,8 @@ header[data-testid="stHeader"] {{background:transparent;}}
 /* sidebar */
 [data-testid="stSidebar"] {{background:#202E36; border-right:2px solid {GOLD}55;}}
 [data-testid="stSidebar"] h3 {{color:{GOLD}; font:700 13px Georgia, serif; letter-spacing:1.6px; text-transform:uppercase;}}
-[data-testid="stSidebar"] [role="radiogroup"] {{gap:0; flex-direction:column; align-items:stretch;
+[data-testid="stSidebar"] [data-testid="stRadio"], [data-testid="stSidebar"] [data-testid="stRadio"] > div {{width:100%;}}
+[data-testid="stSidebar"] [role="radiogroup"] {{width:100%; gap:0; flex-direction:column; align-items:stretch;
                                                border-radius:8px; overflow:hidden;}}
 [data-testid="stSidebar"] [role="radiogroup"] label {{background:#EDE6D3; border-radius:0; margin:0; padding:10px 14px;
                                                width:100%; box-sizing:border-box; border-bottom:1px solid #D4CBB4;}}
@@ -50,6 +51,8 @@ header[data-testid="stHeader"] {{background:transparent;}}
 .b2 {{color:{IVORY}; font:700 17px Georgia, serif;}}
 .title {{flex:1; text-align:center; background:#2F4A57; color:{GOLD}; font:700 23px Georgia, serif;
         letter-spacing:1px; padding:10px 20px; border-radius:6px;}}
+.vd {{color:{MUTED}; font-size:11px; letter-spacing:1px; margin-top:3px;}}
+.vd b {{color:{GOLD};}}
 .valid {{border:1px solid {GOLD}; border-radius:6px; padding:5px 14px; text-align:center; color:{MUTED}; font-size:11px;}}
 .valid b {{display:block; color:{GOLD}; font-size:13px;}}
 .phead {{display:inline-flex; align-items:center; gap:12px; background:linear-gradient(90deg,#33444D,{PANEL});
@@ -217,9 +220,8 @@ with st.sidebar:
 
 ts = pd.to_datetime(dict(year=df.arrival_year, month=df.arrival_month, day=1))
 st.markdown(f'<div class="topbar">{LOGO}<div><div class="b1">REVENUE MANAGEMENT</div>'
-            f'<div class="b2">HOTEL RESERVATIONS</div></div>'
-            f'<div class="title">Hotel Revenue Management Dashboard</div>'
-            f'<div class="valid">DATA VALID<b>{ts.min():%b %Y} – {ts.max():%b %Y}</b></div></div>',
+            f'<div class="b2">HOTEL RESERVATIONS</div>'
+            f'<div class="vd">DATA VALID · <b>{ts.min():%b %Y} – {ts.max():%b %Y}</b></div></div></div>',
             unsafe_allow_html=True)
 
 if data.empty:
