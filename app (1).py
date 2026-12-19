@@ -19,7 +19,14 @@ if os.path.exists('colors.json'):
 C.update({k: st.session_state[f'c_{k}'] for k in C if f'c_{k}' in st.session_state})
 
 GOLD, RED, GREEN, ORANGE, BG, PANEL, IVORY = (C[k] for k in ['gold', 'red', 'green', 'orange', 'bg', 'panel', 'text'])
-BURGUNDY, MUTED, LINE = '#74182D', '#9FB0B5', '#3B505A'
+
+
+def mix(a, b, t):
+    x, y = [[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (a, b)]
+    return '#' + ''.join(f'{round(i * t + j * (1 - t)):02x}' for i, j in zip(x, y))
+
+
+BURGUNDY, MUTED, LINE = '#74182D', mix(IVORY, BG, 0.6), mix(IVORY, BG, 0.16)
 PALET = [RED, GOLD, GREEN, ORANGE, '#4F8FCB', MUTED, BURGUNDY]
 STATUS = {'Canceled': RED, 'Not_Canceled': GREEN}
 
