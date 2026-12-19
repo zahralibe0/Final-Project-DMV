@@ -1,3 +1,4 @@
+import json
 import os
 import pandas as pd
 import plotly.express as px
@@ -11,8 +12,14 @@ from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
 from sklearn.preprocessing import StandardScaler, OrdinalEncoder, OneHotEncoder
 
-BURGUNDY, RED, GOLD, GREEN, ORANGE = '#74182D', '#E5484D', '#E0B84C', '#3FA98B', '#E8833A'
-BG, PANEL, IVORY, MUTED, LINE = '#1B262C', '#26363E', '#F3E9D2', '#9FB0B5', '#3B505A'
+C = dict(gold='#E0B84C', red='#E5484D', green='#3FA98B', orange='#E8833A',
+         bg='#1B262C', panel='#26363E', text='#F3E9D2')
+if os.path.exists('colors.json'):
+    C.update(json.load(open('colors.json')))
+C.update({k: st.session_state[f'c_{k}'] for k in C if f'c_{k}' in st.session_state})
+
+GOLD, RED, GREEN, ORANGE, BG, PANEL, IVORY = (C[k] for k in ['gold', 'red', 'green', 'orange', 'bg', 'panel', 'text'])
+BURGUNDY, MUTED, LINE = '#74182D', '#9FB0B5', '#3B505A'
 PALET = [RED, GOLD, GREEN, ORANGE, '#4F8FCB', MUTED, BURGUNDY]
 STATUS = {'Canceled': RED, 'Not_Canceled': GREEN}
 
@@ -26,13 +33,14 @@ st.set_page_config(page_title='Hotel Cancellation Dashboard', layout='wide')
 st.markdown(f"""<style>
 .stApp {{background:{BG}; color:{IVORY};}}
 header[data-testid="stHeader"] {{background:transparent;}}
+[data-testid="stHorizontalBlock"], [data-testid="stVerticalBlock"] {{gap:0.7rem;}}
 .block-container {{padding:1.2rem 2.4rem 2rem; max-width:none;}}
 [data-testid="stSidebarUserContent"] {{padding-left:1rem; padding-right:1rem;}}
 .stApp p, .stApp label, .stApp li {{color:{IVORY};}}
 [data-testid="stCaptionContainer"] p {{color:{MUTED};}}
 
 /* sidebar */
-[data-testid="stSidebar"] {{background:#202E36; border-right:2px solid {GOLD}55;}}
+[data-testid="stSidebar"] {{background:color-mix(in srgb, {BG} 88%, white); border-right:2px solid {GOLD}55;}}
 [data-testid="stSidebar"] h3 {{color:{GOLD}; font:700 13px Georgia, serif; letter-spacing:1.6px; text-transform:uppercase;}}
 [data-testid="stSidebar"] [data-testid="stRadio"], [data-testid="stSidebar"] [data-testid="stRadio"] > div {{width:100%;}}
 [data-testid="stSidebar"] [role="radiogroup"] {{width:100%; gap:0; flex-direction:column; align-items:stretch;
@@ -46,7 +54,7 @@ header[data-testid="stHeader"] {{background:transparent;}}
 .stApp [data-testid^="stBaseButton"] p {{color:{BG}; font-weight:600;}}
 
 /* header */
-.topbar {{display:flex; align-items:center; gap:18px; background:linear-gradient(90deg,#2C3F49,#1F2E36);
+.topbar {{display:flex; align-items:center; gap:18px; background:linear-gradient(90deg, color-mix(in srgb, {PANEL} 90%, white), {BG});
          border:1px solid {LINE}; border-bottom:3px solid {GOLD}; border-radius:10px; padding:10px 18px; margin-bottom:14px;}}
 .b1 {{color:{GOLD}; font:700 15px Georgia, serif; letter-spacing:3px;}}
 .b2 {{color:{IVORY}; font:700 34px/1.1 Georgia, serif; letter-spacing:1px;}}
@@ -56,13 +64,13 @@ header[data-testid="stHeader"] {{background:transparent;}}
 .vd b {{color:{GOLD};}}
 .valid {{border:1px solid {GOLD}; border-radius:6px; padding:5px 14px; text-align:center; color:{MUTED}; font-size:11px;}}
 .valid b {{display:block; color:{GOLD}; font-size:13px;}}
-.phead {{display:inline-flex; align-items:center; gap:12px; background:linear-gradient(90deg,#33444D,{PANEL});
+.phead {{display:inline-flex; align-items:center; gap:12px; background:linear-gradient(90deg, color-mix(in srgb, {PANEL} 90%, white), {PANEL});
         border:1px solid {LINE}; border-left:5px solid {GOLD}; border-radius:8px; padding:9px 22px;
         color:{GOLD}; font:700 26px Georgia, serif;}}
 .pnote {{color:{MUTED}; font-size:13px; margin:8px 0 16px;}}
 
 /* panels */
-[class*="st-key-panel"] {{background:linear-gradient(160deg,#2C3F49,#22323A); border:1px solid {LINE};
+[class*="st-key-panel"] {{background:linear-gradient(160deg, color-mix(in srgb, {PANEL} 92%, white), {PANEL}); border:1px solid {LINE};
                           border-radius:10px; padding:6px 10px;}}
 [data-testid="stForm"] {{background:{PANEL}; border:1px solid {LINE}; border-radius:10px;}}
 [data-testid="stMetric"] {{background:{PANEL}; border-left:4px solid {GOLD}; border-radius:8px; padding:12px;}}
@@ -71,10 +79,10 @@ header[data-testid="stHeader"] {{background:transparent;}}
 .info p {{font-size:14px; line-height:1.7; margin:0;}}
 
 /* kpi */
-.kpi {{background:linear-gradient(160deg,#2F434E,#22323A); border:1px solid {LINE}; border-top:4px solid var(--c);
+.kpi {{background:linear-gradient(160deg, color-mix(in srgb, {PANEL} 92%, white), {PANEL}); border:1px solid {LINE}; border-top:4px solid var(--c);
       border-radius:10px; padding:15px 18px; min-height:130px; box-shadow:0 5px 0 #121B20;}}
 .kh {{display:flex; align-items:center; gap:9px; margin-bottom:12px;}}
-.ki {{font-size:17px; background:#1B262C; border-radius:6px; padding:4px 7px;}}
+.ki {{font-size:17px; background:{BG}; border-radius:6px; padding:4px 7px;}}
 .kl {{color:{MUTED}; font-size:11px; font-weight:600; letter-spacing:.7px;}}
 .kv {{color:var(--c); font:700 28px Georgia, serif; white-space:nowrap;}}
 .kn {{color:{MUTED}; font-size:11px; margin-top:6px;}}
@@ -127,6 +135,7 @@ LOGO = ('<svg width="76" height="76" viewBox="0 0 64 64"><circle cx="32" cy="32"
         '<rect x="21" y="19" width="22" height="26" fill="#E0B84C"/><g fill="#1B262C"><rect x="26" y="24" width="4" height="4"/>'
         '<rect x="34" y="24" width="4" height="4"/><rect x="26" y="31" width="4" height="4"/>'
         '<rect x="34" y="31" width="4" height="4"/><rect x="29" y="38" width="6" height="7"/></g></svg>')
+LOGO = LOGO.replace('#1B262C', BG).replace('#E0B84C', GOLD)
 PN = [0]
 
 
@@ -223,6 +232,13 @@ with st.sidebar:
     st.subheader('Export')
     st.download_button('Download CSV', data.to_csv(index=False), 'hotel_filtered.csv')
 
+    st.subheader('Theme')
+    with st.expander('Customize colors'):
+        for k, nama in [('gold', 'Accent (gold)'), ('red', 'Canceled (red)'), ('green', 'Not canceled (green)'),
+                        ('orange', 'Highlight (orange)'), ('bg', 'Background'), ('panel', 'Panels'), ('text', 'Text')]:
+            st.color_picker(nama, C[k], key=f'c_{k}')
+        st.button('Reset colors', on_click=lambda: [ss.pop(f'c_{k}', None) for k in C])
+
 ts = pd.to_datetime(dict(year=df.arrival_year, month=df.arrival_month, day=1))
 st.markdown(f'<div class="topbar">{LOGO}<div><div class="b1">REVENUE MANAGEMENT</div>'
             f'<div class="b2">HOTEL RESERVATIONS</div>'
@@ -237,7 +253,7 @@ lost = data[data.booking_status == 'Canceled']
 
 if page == 'Home':
     header('🏠', 'Home', 'Overview: bookings, cancellations, and revenue at risk')
-    a, b, c, d = st.columns(4, gap='medium')
+    a, b, c, d = st.columns(4, gap='small')
     kartu(a, 'TOTAL BOOKINGS', f'{len(data):,}', GOLD, 'Active Records', '🏨')
     kartu(b, 'CANCELLATION RATE', f'{len(lost) / len(data):.2%}', RED, 'Canceled / Total', '⚠️')
     kartu(c, 'AVERAGE DAILY RATE', f'{data.avg_price_per_room.mean():,.2f}', GREEN, 'Average per Room', '💰')
@@ -247,7 +263,7 @@ if page == 'Home':
     t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
     show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
                 labels={'bulan': '', 'jumlah': 'Bookings'}), 'Monthly Arrivals', 450)
-    a, b = st.columns(2, gap='medium')
+    a, b = st.columns(2, gap='small')
     a.markdown('<div class="info"><h4>📖 Background</h4><p>Reservation cancellations can lead to lost revenue and '
                'make overbooking limits harder to set. This dashboard predicts cancellation risk using Naive Bayes '
                'and Random Forest, with and without SMOTE.</p></div>', unsafe_allow_html=True)
@@ -280,7 +296,7 @@ if page == 'Cancellation Analysis':
                         labels=['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']).astype(str))
     urutan = ['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']
     jarak['jarak'] = pd.Categorical(jarak.jarak, urutan, ordered=True).remove_unused_categories()
-    a, b = st.columns(2, gap='large')
+    a, b = st.columns(2, gap='small')
     with a:
         rate_bar(jarak, 'jarak', 'How Far Ahead Do Guests Book?', 'lead time', urut=False)
         rate_bar(data, 'no_of_special_requests', 'Number of Special Requests', 'special requests', urut=False)
@@ -288,12 +304,13 @@ if page == 'Cancellation Analysis':
         rate_bar(data, 'market_segment_type', 'Where Do Bookings Come From?', 'segment')
         rate_bar(data, 'room_type_reserved', 'Room Type', 'room')
 
-    a, b = st.columns(2, gap='large')
+    a, b = st.columns(2, gap='small')
     with a:
         adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
         fig = px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status',
                      color_discrete_map=STATUS, text_auto='.1f',
                      labels={'booking_status': '', 'avg_price_per_room': 'Average price'})
+        fig.update_traces(textposition='inside', textfont_color='white')
         show(fig, 'Average Daily Rate by Status', leg=False)
     with b:
         show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
