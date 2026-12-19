@@ -33,11 +33,13 @@ header[data-testid="stHeader"] {{background:transparent;}}
 /* sidebar */
 [data-testid="stSidebar"] {{background:#202E36; border-right:2px solid {GOLD}55;}}
 [data-testid="stSidebar"] h3 {{color:{GOLD}; font:700 13px Georgia, serif; letter-spacing:1.6px; text-transform:uppercase;}}
-[data-testid="stSidebar"] [role="radiogroup"] {{gap:7px;}}
-[data-testid="stSidebar"] [role="radiogroup"] label {{background:#EDE6D3; border-radius:7px; padding:8px 12px; width:100%;}}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{display:none;}}
-[data-testid="stSidebar"] [role="radiogroup"] label p {{color:{BG}; font-weight:600;}}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{background:{GOLD}; box-shadow:0 3px 0 #9B7B22;}}
+[data-testid="stSidebar"] [role="radiogroup"] {{gap:0; flex-direction:column; align-items:stretch;
+                                               border-radius:8px; overflow:hidden;}}
+[data-testid="stSidebar"] [role="radiogroup"] label {{background:#EDE6D3; border-radius:0; margin:0; padding:10px 14px;
+                                               width:100%; box-sizing:border-box; border-bottom:1px solid #D4CBB4;}}
+[data-testid="stSidebar"] [role="radiogroup"] label > div:not(:has([data-testid="stMarkdownContainer"])) {{display:none;}}
+[data-testid="stSidebar"] [role="radiogroup"] label p {{color:{BG}; font-weight:600; font-size:14px; white-space:nowrap;}}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{background:{GOLD};}}
 .stApp [data-testid^="stBaseButton"] {{background:{GOLD}; border:0; border-radius:7px;}}
 .stApp [data-testid^="stBaseButton"] p {{color:{BG}; font-weight:600;}}
 
