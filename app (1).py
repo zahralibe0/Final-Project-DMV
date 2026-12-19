@@ -11,9 +11,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
 from sklearn.preprocessing import StandardScaler, OrdinalEncoder, OneHotEncoder
 
-BURGUNDY, RED, GOLD, GREEN, CHARCOAL = '#74182D', '#B51F2B', '#D5AD27', '#007D65', '#383838'
-PALET = [BURGUNDY, GOLD, GREEN, '#D45A1C', '#2869A8', '#858585', RED]
-STATUS = {'Canceled': BURGUNDY, 'Not_Canceled': GREEN}
+BURGUNDY, RED, GOLD, GREEN, ORANGE = '#74182D', '#E5484D', '#E0B84C', '#3FA98B', '#E8833A'
+BG, PANEL, IVORY, MUTED, LINE = '#1B262C', '#26363E', '#F3E9D2', '#9FB0B5', '#3B505A'
+PALET = [RED, GOLD, GREEN, ORANGE, '#4F8FCB', MUTED, BURGUNDY]
+STATUS = {'Canceled': RED, 'Not_Canceled': GREEN}
 
 # features chosen by feature selection in the notebook
 FITUR = ['no_of_weekend_nights', 'no_of_week_nights', 'required_car_parking_space', 'room_type_reserved',
@@ -23,65 +24,54 @@ CAT = ['room_type_reserved', 'market_segment_type']
 
 st.set_page_config(page_title='Hotel Cancellation Dashboard', layout='wide')
 st.markdown(f"""<style>
-[data-testid="stSidebar"] {{background:{BURGUNDY};}}
-[data-testid="stSidebar"] label, [data-testid="stSidebar"] label p, [data-testid="stSidebar"] h3 {{color:white;}}
-[data-testid="stSidebar"] button {{background:{GOLD}; border:0;}}
-[data-testid="stSidebar"] button p {{color:#222;}}
-.judul {{background:{BURGUNDY}; color:white; padding:16px 22px; border-left:8px solid {GOLD};
-        border-radius:6px; font:700 26px Georgia, serif; margin-bottom:12px;}}
-[data-testid="stMetric"] {{border:1px solid #E5E1DC; border-top:4px solid {GOLD}; border-radius:8px; padding:12px;}}
-h3 {{font-family:Georgia, serif; color:{BURGUNDY};}}
+.stApp {{background:{BG}; color:{IVORY};}}
+header[data-testid="stHeader"] {{background:transparent;}}
+.block-container {{padding-top:1.2rem; max-width:1500px;}}
+.stApp p, .stApp label, .stApp li {{color:{IVORY};}}
+[data-testid="stCaptionContainer"] p {{color:{MUTED};}}
 
-/* LUMOS DARK BACKGROUND */
-.stApp {{
-    background-color: #FFFFF;
-    color: #F5E7C8;
-}}
+/* sidebar */
+[data-testid="stSidebar"] {{background:#202E36; border-right:2px solid {GOLD}55;}}
+[data-testid="stSidebar"] h3 {{color:{GOLD}; font:700 13px Georgia, serif; letter-spacing:1.6px; text-transform:uppercase;}}
+[data-testid="stSidebar"] [role="radiogroup"] {{gap:7px;}}
+[data-testid="stSidebar"] [role="radiogroup"] label {{background:#EDE6D3; border-radius:7px; padding:8px 12px; width:100%;}}
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{display:none;}}
+[data-testid="stSidebar"] [role="radiogroup"] label p {{color:{BG}; font-weight:600;}}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{background:{GOLD}; box-shadow:0 3px 0 #9B7B22;}}
+.stApp [data-testid^="stBaseButton"] {{background:{GOLD}; border:0; border-radius:7px;}}
+.stApp [data-testid^="stBaseButton"] p {{color:{BG}; font-weight:600;}}
 
-/* KPI CARDS */
-.kpi-card {{
-    background: #291D19;
-    border: 1px solid #49342A;
-    border-top: 3px solid var(--accent);
-    border-radius: 9px;
-    padding: 17px 18px;
-    min-height: 135px;
-    box-shadow: 0 5px 0 #120D0B, 0 9px 16px rgba(0,0,0,0.25);
-    transition: 0.2s ease;
-}}
-.kpi-card:hover {{
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0,0,0,0.35);
-}}
-.kpi-heading {{
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 13px;
-}}
-.kpi-icon {{
-    font-size: 18px;
-    background: #3A2922;
-    border-radius: 6px;
-    padding: 5px 7px;
-}}
-.kpi-label {{
-    color: #C8B89E;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-}}
-.kpi-value {{
-    color: var(--accent);
-    font: 700 27px Georgia, serif;
-    white-space: nowrap;
-    letter-spacing: -0.5px;
-}}
-.kpi-note {{
-    color: #968879;
-    font-size: 10px;
-    margin-top: 7px;
-}}
+/* header */
+.topbar {{display:flex; align-items:center; gap:18px; background:linear-gradient(90deg,#2C3F49,#1F2E36);
+         border:1px solid {LINE}; border-bottom:3px solid {GOLD}; border-radius:10px; padding:10px 18px; margin-bottom:14px;}}
+.b1 {{color:{GOLD}; font:700 12px Georgia, serif; letter-spacing:2px;}}
+.b2 {{color:{IVORY}; font:700 17px Georgia, serif;}}
+.title {{flex:1; text-align:center; background:#2F4A57; color:{GOLD}; font:700 23px Georgia, serif;
+        letter-spacing:1px; padding:10px 20px; border-radius:6px;}}
+.valid {{border:1px solid {GOLD}; border-radius:6px; padding:5px 14px; text-align:center; color:{MUTED}; font-size:11px;}}
+.valid b {{display:block; color:{GOLD}; font-size:13px;}}
+.phead {{display:inline-flex; align-items:center; gap:12px; background:linear-gradient(90deg,#33444D,{PANEL});
+        border:1px solid {LINE}; border-left:5px solid {GOLD}; border-radius:8px; padding:9px 22px;
+        color:{GOLD}; font:700 22px Georgia, serif;}}
+.pnote {{color:{MUTED}; font-size:13px; margin:8px 0 16px;}}
+
+/* panels */
+[class*="st-key-panel"] {{background:linear-gradient(160deg,#2C3F49,#22323A); border:1px solid {LINE};
+                          border-radius:10px; padding:6px 10px;}}
+[data-testid="stForm"] {{background:{PANEL}; border:1px solid {LINE}; border-radius:10px;}}
+[data-testid="stMetric"] {{background:{PANEL}; border-left:4px solid {GOLD}; border-radius:8px; padding:12px;}}
+.info {{background:{PANEL}; border:1px solid {LINE}; border-left:4px solid {GOLD}; border-radius:8px; padding:14px 18px;}}
+.info h4 {{color:{GOLD}; font-family:Georgia, serif; margin:0 0 6px;}}
+.info p {{font-size:14px; line-height:1.7; margin:0;}}
+
+/* kpi */
+.kpi {{background:linear-gradient(160deg,#2F434E,#22323A); border:1px solid {LINE}; border-top:4px solid var(--c);
+      border-radius:10px; padding:15px 18px; min-height:130px; box-shadow:0 5px 0 #121B20;}}
+.kh {{display:flex; align-items:center; gap:9px; margin-bottom:12px;}}
+.ki {{font-size:17px; background:#1B262C; border-radius:6px; padding:4px 7px;}}
+.kl {{color:{MUTED}; font-size:11px; font-weight:600; letter-spacing:.7px;}}
+.kv {{color:var(--c); font:700 28px Georgia, serif; white-space:nowrap;}}
+.kn {{color:{MUTED}; font-size:11px; margin-top:6px;}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -126,11 +116,26 @@ def train(d):
     return models, pd.DataFrame(hasil), cm
 
 
-def show(fig, judul, tinggi=430):
-    fig.update_layout(title=judul, template='plotly_white', font_color=CHARCOAL, title_font_color=BURGUNDY,
-                      title_font_size=19, height=tinggi, legend_title_text='', margin=dict(l=10, r=10, t=60, b=90),
+LOGO = ('<svg width="54" height="54" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1B262C" stroke="#E0B84C" '
+        'stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="#E0B84C" stroke-dasharray="2 3"/>'
+        '<rect x="21" y="19" width="22" height="26" fill="#E0B84C"/><g fill="#1B262C"><rect x="26" y="24" width="4" height="4"/>'
+        '<rect x="34" y="24" width="4" height="4"/><rect x="26" y="31" width="4" height="4"/>'
+        '<rect x="34" y="31" width="4" height="4"/><rect x="29" y="38" width="6" height="7"/></g></svg>')
+PN = [0]
+
+
+def show(fig, judul, tinggi=430, nota=None):
+    fig.update_layout(title=judul, template='plotly_dark', paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                      font_color=IVORY, title_font_color=GOLD, title_font_size=19, title_font_family='Georgia',
+                      height=tinggi, legend_title_text='', margin=dict(l=10, r=10, t=60, b=90),
                       legend=dict(orientation='h', x=0.5, xanchor='center', y=-0.22))
-    st.plotly_chart(fig, theme=None, config={'displayModeBar': False})
+    fig.update_xaxes(gridcolor=LINE)
+    fig.update_yaxes(gridcolor=LINE)
+    PN[0] += 1
+    with st.container(border=True, key=f'panel{PN[0]}'):
+        st.plotly_chart(fig, theme=None, config={'displayModeBar': False})
+        if nota:
+            st.caption(nota)
 
 
 def rate_bar(d, col, judul, label, urut=True):
@@ -143,25 +148,24 @@ def rate_bar(d, col, judul, label, urut=True):
     fig.update_traces(texttemplate='%{x:.0f}%', textposition='inside', insidetextanchor='middle')
     fig.update_layout(uniformtext_minsize=11, uniformtext_mode='hide')
     fig.update_yaxes(title='', type='category')
-    show(fig, judul)
 
     n = d[col].value_counts()
     cukup = t[t.index.isin(n[n >= 30].index.astype(str))].Canceled
+    nota = None
     if len(cukup) > 1 and d.booking_status.nunique() > 1:
-        st.caption(f'Highest risk: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% canceled.')
+        nota = f'Highest risk: {label} **{cukup.idxmax()}**, {cukup.max():.0f}% canceled.'
+    show(fig, judul, nota=nota)
 
 
-def kartu(kolom, label, nilai, warna, catatan, icon, ukuran=27):
-    kolom.markdown(f"""
-    <div class="kpi-card" style="--accent:{warna}">
-        <div class="kpi-heading">
-            <span class="kpi-icon">{icon}</span>
-            <span class="kpi-label">{label}</span>
-        </div>
-        <div class="kpi-value" style="font-size:{ukuran}px">{nilai}</div>
-        <div class="kpi-note">{catatan}</div>
-    </div>
-    """, unsafe_allow_html=True)
+def kartu(kolom, label, nilai, warna, nota, icon, tam=28):
+    kolom.markdown(f'<div class="kpi" style="--c:{warna}"><div class="kh"><span class="ki">{icon}</span>'
+                   f'<span class="kl">{label}</span></div><div class="kv" style="font-size:{tam}px">{nilai}</div>'
+                   f'<div class="kn">{nota}</div></div>', unsafe_allow_html=True)
+
+
+def header(icon, teks, nota):
+    st.markdown(f'<div class="phead"><span>{icon}</span><span>{teks}</span></div><div class="pnote">{nota}</div>',
+                unsafe_allow_html=True)
 
 
 df = load_data()
@@ -170,6 +174,8 @@ models, hasil, cm = train(df)
 # ---------- sidebar ----------
 ss = st.session_state
 ss.setdefault('page', 1)
+PAGES = ['Home', 'Descriptive Charts', 'Cancellation Analysis', 'Summary', 'Data', 'Model Performance', 'Prediction']
+ICON = dict(zip(PAGES, ['🏠', '📊', '⚠️', '📈', '🗂️', '🎯', '🔮']))
 
 
 def reset():
@@ -184,6 +190,9 @@ def geser(n):
 
 data = df
 with st.sidebar:
+    st.subheader('Menu')
+    page = st.radio('Menu', PAGES, format_func=lambda p: f'{ICON[p]}  {p}', label_visibility='collapsed')
+
     st.subheader('Filters')
     for label, col in [('Year', 'arrival_year'), ('Month', 'arrival_month'),
                        ('Status', 'booking_status'), ('Meal Plan', 'type_of_meal_plan')]:
@@ -199,14 +208,17 @@ with st.sidebar:
     a, b = st.columns(2)
     a.button('◀ Prev', on_click=geser, args=(-1,))
     b.button('Next ▶', on_click=geser, args=(1,))
-    st.markdown(f"<p style='color:white'>Page {ss.page} / {total}</p>", unsafe_allow_html=True)
+    st.markdown(f'<p style="color:{IVORY}">Page {ss.page} / {total}</p>', unsafe_allow_html=True)
 
     st.subheader('Export')
     st.download_button('Download CSV', data.to_csv(index=False), 'hotel_filtered.csv')
 
-st.markdown('<div class="judul">Hotel Revenue Management Dashboard</div>', unsafe_allow_html=True)
-home, desc, batal, summ, tab_data, perf, predik = st.tabs(
-    ['Home', 'Descriptive Charts', 'Cancellation Analysis', 'Summary', 'Data', 'Model Performance', 'Prediction'])
+ts = pd.to_datetime(dict(year=df.arrival_year, month=df.arrival_month, day=1))
+st.markdown(f'<div class="topbar">{LOGO}<div><div class="b1">REVENUE MANAGEMENT</div>'
+            f'<div class="b2">HOTEL RESERVATIONS</div></div>'
+            f'<div class="title">Hotel Revenue Management Dashboard</div>'
+            f'<div class="valid">DATA VALID<b>{ts.min():%b %Y} – {ts.max():%b %Y}</b></div></div>',
+            unsafe_allow_html=True)
 
 if data.empty:
     st.warning('No data for these filters. Click Reset Filters.')
@@ -214,46 +226,28 @@ if data.empty:
 
 lost = data[data.booking_status == 'Canceled']
 
-with home:
-    a, b, c, d = st.columns(4, gap="medium")
+if page == 'Home':
+    header('🏠', 'Home', 'Overview: bookings, cancellations, and revenue at risk')
+    a, b, c, d = st.columns(4, gap='medium')
     kartu(a, 'TOTAL BOOKINGS', f'{len(data):,}', GOLD, 'Active Records', '🏨')
     kartu(b, 'CANCELLATION RATE', f'{len(lost) / len(data):.2%}', RED, 'Canceled / Total', '⚠️')
     kartu(c, 'AVERAGE DAILY RATE', f'{data.avg_price_per_room.mean():,.2f}', GREEN, 'Average per Room', '💰')
-    kartu(d, 'CANCELED BOOKING VALUE', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}', GOLD,
-          'Estimated Booking Value', '📊', ukuran=21)
+    kartu(d, 'CANCELED BOOKING VALUE', f'{(lost.avg_price_per_room * lost.total_nights).sum():,.0f}', ORANGE,
+          'Estimated Booking Value', '📊', tam=22)
     t = data.assign(bulan=pd.to_datetime(dict(year=data.arrival_year, month=data.arrival_month, day=1)))
     t = t.groupby(['bulan', 'booking_status']).size().reset_index(name='jumlah')
     show(px.bar(t, x='bulan', y='jumlah', color='booking_status', color_discrete_map=STATUS,
                 labels={'bulan': '', 'jumlah': 'Bookings'}), 'Monthly Arrivals', 450)
+    a, b = st.columns(2, gap='medium')
+    a.markdown('<div class="info"><h4>📖 Background</h4><p>Reservation cancellations can lead to lost revenue and '
+               'make overbooking limits harder to set. This dashboard predicts cancellation risk using Naive Bayes '
+               'and Random Forest, with and without SMOTE.</p></div>', unsafe_allow_html=True)
+    b.markdown(f'<div class="info"><h4>🗂️ Dataset</h4><p><b>{len(df):,} reservations</b> containing stay details, '
+               'guest information, room types, market segments, prices, and booking status.</p></div>',
+               unsafe_allow_html=True)
 
-st.markdown("""
-<div style="color:#291D19; font-family:Georgia;
-            font-size:21px; font-weight:bold; margin-top:20px;">
-    📖 Background
-</div>
-<div style="color:#291D19; font-size:14px; line-height:1.8;">
-    Reservation cancellations can lead to lost revenue and make
-    overbooking limits harder to set. This dashboard predicts
-    cancellation risk using Naive Bayes and Random Forest,
-    with and without SMOTE.
-</div>
-
-<div style="color:#291D19; font-family:Georgia;
-            font-size:21px; font-weight:bold; margin-top:22px;">
-    🗂️ Dataset
-</div>
-""", unsafe_allow_html=True)
-
-st.markdown(f"""
-<div style="color:#291D19; font-size:14px; line-height:1.8;">
-    <b style="color:#291D19;">{len(df):,} reservations</b> containing
-    stay details, guest information, room types, market segments,
-    prices, and booking status.
-</div>
-""", unsafe_allow_html=True)
-
-
-with desc:
+if page == 'Descriptive Charts':
+    header('📊', 'Descriptive Charts', 'Overview: guests, length of stay, seasons, and average rates by market segment')
     a, b = st.columns(2)
     with a:
         orang = data[['no_of_adults', 'no_of_children']].sum()
@@ -269,7 +263,8 @@ with desc:
         show(px.pie(values=v.values, names=v.index, hole=0.45, color_discrete_sequence=PALET),
              'Guests by Season')
 
-with batal:
+if page == 'Cancellation Analysis':
+    header('⚠️', 'Cancellation Analysis', 'Analysis: cancellation rates, room bookings and lead-time behavior')
     jarak = data.assign(jarak=pd.cut(data.lead_time, [-1, 30, 90, 180, 365, 999],
                         labels=['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']).astype(str))
     urutan = ['0-30 days', '31-90 days', '91-180 days', '181-365 days', '> 1 year']
@@ -296,30 +291,34 @@ with batal:
     show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent',
                       color_discrete_map=STATUS), 'Booking Status by Lead Time (%)')
 
-with summ:
+if page == 'Summary':
+    header('📈', 'Summary', 'Summary statistics of every field in the dataset')
     s = data.describe(include='all').T
     s['missing'] = data.isna().sum()
     st.dataframe(s.astype(str).replace('nan', ''), height=780)
 
-with tab_data:
+if page == 'Data':
+    header('🗂️', 'Data', 'Dataset preview, follows the filters and pagination in the left panel')
     awal = (ss.page - 1) * per_page
     st.dataframe(data.iloc[awal:awal + per_page], hide_index=True, height=600)
 
-with perf:
+if page == 'Model Performance':
+    header('🎯', 'Model Performance', 'Naive Bayes vs Random Forest, with and without SMOTE')
     st.caption('Calculated on the test data (20%), not affected by filters.')
     st.dataframe(hasil.round(4), hide_index=True)
     show(px.bar(hasil.melt('Model'), x='Model', y='value', color='variable', barmode='group',
                 color_discrete_sequence=PALET), 'Model Comparison')
     m = st.selectbox('Confusion matrix for', list(models))
     show(px.imshow(cm[m], text_auto=True, x=['Not_Canceled', 'Canceled'], y=['Not_Canceled', 'Canceled'],
-                   labels={'x': 'Predicted', 'y': 'Actual'}, color_continuous_scale=['#FFFFFF', BURGUNDY]), m)
+                   labels={'x': 'Predicted', 'y': 'Actual'}, color_continuous_scale=[PANEL, RED]), m)
 
 
 def risiko(p):
     return 'High' if p > 0.7 else 'Medium' if p > 0.4 else 'Low'
 
 
-with predik:
+if page == 'Prediction':
+    header('🔮', 'Prediction', 'Predict cancellation risk for a new booking')
     pilih = st.multiselect('Choose prediction models', list(models), default=['Random Forest + SMOTE'])
     batas = st.slider('Probability threshold for cancellation', 0.1, 0.9, 0.5, 0.05)
     cara = st.radio('Input method', ['Manual input', 'Upload CSV'], horizontal=True)
