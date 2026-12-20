@@ -175,14 +175,11 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 st.markdown(f"""<style>
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{padding-left:1rem; padding-right:1rem;}}
-[data-testid="stSidebar"] [role="radiogroup"] {{width:100%; gap:0; flex-direction:column; align-items:stretch; border-radius:10px; overflow:hidden;}}
-[data-testid="stSidebar"] [data-testid="stRadio"], [data-testid="stSidebar"] [data-testid="stRadio"] > div {{width:100%;}}
-[data-testid="stSidebar"] [role="radiogroup"] label {{background:{CREAM}; border-radius:0; margin:0; padding:10px 14px; width:100%;
-    box-sizing:border-box; border-bottom:1px solid {CREAM_DARK}; transform:none;}}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:not(:has([data-testid="stMarkdownContainer"])) {{display:none;}}
-[data-testid="stSidebar"] [role="radiogroup"] label * {{color:{BURGUNDY} !important; font-weight:600; white-space:nowrap;}}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {{background:#fff; transform:none;}}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{background:{GOLD};}}
+section[data-testid="stSidebar"] [data-testid="stRadio"], section[data-testid="stSidebar"] [data-testid="stRadio"] > div {{width:100%;}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label > div:not(:has([data-testid="stMarkdownContainer"])) {{display:none;}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label * {{color:#fff !important; font-weight:500; white-space:nowrap;}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {{background:rgba(255,255,255,.18); border-color:{GOLD};}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) * {{color:#fff !important; font-weight:800;}}
 [data-testid="stSidebar"] [data-baseweb="select"] *, [data-testid="stSidebar"] input {{color:{CHARCOAL} !important;}}
 [data-testid="stSidebar"] button {{background:{GOLD}; border:0;}}
 [data-testid="stSidebar"] button * {{color:#3d0c19 !important; font-weight:700;}}
@@ -580,9 +577,8 @@ df = load_data()
 T = train(df)
 ss = st.session_state
 ss.setdefault('page', 1)
-PAGES = ['Home', 'Descriptive Charts', 'Room & Segment', 'Guest Behavior', 'Cancellation Analysis', 'Summary',
-         'Data', 'Model Performance', 'Prediction', 'Risk & Overbooking']
-ICON = dict(zip(PAGES, ['🏠', '📊', '🛏️', '🧳', '⚠️', '📈', '🗂️', '🎯', '🔮', '🛎️']))
+PAGES = ['Home', 'Exploration', 'Model Performance', 'Prediction', 'Risk & Overbooking']
+ICON = dict(zip(PAGES, ['🏠', '🔎', '🎯', '🔮', '🛎️']))
 
 
 def reset():
@@ -665,99 +661,102 @@ if page == 'Home':
     b.markdown(info_card('🗂️ Dataset', f'<b>{len(df):,} reservations</b> containing stay details, guest information, room types, '
                          'market segments, prices, and booking status.'), unsafe_allow_html=True)
 
-elif page == 'Descriptive Charts':
-    hero('Descriptive Charts', 'Guests, length of stay, seasons, and average rates by market segment.', '📊')
-    a, b = st.columns(2)
-    with a:
-        people = data[['no_of_adults', 'no_of_children']].sum()
-        show(go.Figure(go.Pie(labels=['Adults', 'Children'], values=people.values, hole=0.55, sort=False, rotation=90,
-                              marker=dict(colors=[C_GRN, C_GOLD], line=dict(color='#fff', width=3)))), 'Adults vs Children', 420)
-        adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
-        show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type', color_discrete_sequence=PALETTE,
-                    text_auto='.0f', labels={'market_segment_type': '', 'avg_price_per_room': 'Average Daily Rate'}),
-             'Average Daily Rate by Market Segment', legend=False)
-    with b:
-        show(px.histogram(data, x='total_nights', color_discrete_sequence=[C_GOLD]), 'Total Nights Distribution')
-        season = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3]).value_counts()
-        show(go.Figure(go.Pie(labels=season.index, values=season.values, hole=0.55, sort=False,
-                              marker=dict(colors=PALETTE, line=dict(color='#fff', width=3)))), 'Guests by Season', 420)
+elif page == 'Exploration':
+    hero('Exploration', 'Descriptive charts, segments, guest behavior, cancellations, statistics, and raw records.', '🔎')
+    tabs = st.tabs(['📊 Descriptive Charts', '🛏️ Room & Segment', '🧳 Guest Behavior', '⚠️ Cancellation Analysis', '📈 Summary', '🗂️ Data'])
+    with tabs[0]:
+        st.caption('Guests, length of stay, seasons, and average rates by market segment.')
+        a, b = st.columns(2)
+        with a:
+            people = data[['no_of_adults', 'no_of_children']].sum()
+            show(go.Figure(go.Pie(labels=['Adults', 'Children'], values=people.values, hole=0.55, sort=False, rotation=90,
+                                  marker=dict(colors=[C_GRN, C_GOLD], line=dict(color='#fff', width=3)))), 'Adults vs Children', 420)
+            adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
+            show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type', color_discrete_sequence=PALETTE,
+                        text_auto='.0f', labels={'market_segment_type': '', 'avg_price_per_room': 'Average Daily Rate'}),
+                 'Average Daily Rate by Market Segment', legend=False)
+        with b:
+            show(px.histogram(data, x='total_nights', color_discrete_sequence=[C_GOLD]), 'Total Nights Distribution')
+            season = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3]).value_counts()
+            show(go.Figure(go.Pie(labels=season.index, values=season.values, hole=0.55, sort=False,
+                                  marker=dict(colors=PALETTE, line=dict(color='#fff', width=3)))), 'Guests by Season', 420)
 
-elif page == 'Room & Segment':
-    hero('Room & Segment', 'How market segments and room types relate to cancellations.', '🛏️')
-    a, b = st.columns(2)
-    with a:
-        seg = data.market_segment_type.value_counts()
-        show(go.Figure(go.Bar(y=seg.index[::-1], x=seg.values[::-1], orientation='h', marker_color=C_GOLD,
-                              text=seg.values[::-1], textposition='outside')), 'Bookings per Market Segment', 380)
-        rate_bar(data, 'market_segment_type', 'Cancellation Rate by Market Segment', 'segment')
-    with b:
-        adr = data.groupby('market_segment_type').avg_price_per_room.mean().sort_values(ascending=False)
-        show(go.Figure(go.Bar(x=adr.index, y=adr.values, marker_color=C_BUR, text=[f'{v:.1f}' for v in adr.values],
-                              textposition='outside')), 'Average Room Price by Market Segment', 380)
-        rate_bar(data, 'room_type_reserved', 'Cancellation Rate by Room Type', 'room')
+    with tabs[1]:
+        st.caption('How market segments and room types relate to cancellations.')
+        a, b = st.columns(2)
+        with a:
+            seg = data.market_segment_type.value_counts()
+            show(go.Figure(go.Bar(y=seg.index[::-1], x=seg.values[::-1], orientation='h', marker_color=C_GOLD,
+                                  text=seg.values[::-1], textposition='outside')), 'Bookings per Market Segment', 380)
+            rate_bar(data, 'market_segment_type', 'Cancellation Rate by Market Segment', 'segment')
+        with b:
+            adr = data.groupby('market_segment_type').avg_price_per_room.mean().sort_values(ascending=False)
+            show(go.Figure(go.Bar(x=adr.index, y=adr.values, marker_color=C_BUR, text=[f'{v:.1f}' for v in adr.values],
+                                  textposition='outside')), 'Average Room Price by Market Segment', 380)
+            rate_bar(data, 'room_type_reserved', 'Cancellation Rate by Room Type', 'room')
 
-elif page == 'Guest Behavior':
-    hero('Guest Behavior', 'Special requests, repeat guests, and cancellation history.', '🧳')
-    a, b = st.columns(2)
-    with a:
-        rate_bar(data, 'no_of_special_requests', 'Cancellation Rate by Special Requests', 'special requests', order=False)
-        rate_bar(data[data.no_of_previous_cancellations.map(data.no_of_previous_cancellations.value_counts()) >= 30],
-                 'no_of_previous_cancellations', 'Cancellation Rate by Previous Cancellations', 'previous cancellations', order=False)
-    with b:
-        rate_bar(data, 'repeated_guest', 'New vs Repeat Guests', 'guest type', order=False, rename={0: 'New guest', 1: 'Repeat guest'})
-        rate_bar(data, 'type_of_meal_plan', 'Cancellation Rate by Meal Plan', 'meal plan')
+    with tabs[2]:
+        st.caption('Special requests, repeat guests, and cancellation history.')
+        a, b = st.columns(2)
+        with a:
+            rate_bar(data, 'no_of_special_requests', 'Cancellation Rate by Special Requests', 'special requests', order=False)
+            rate_bar(data[data.no_of_previous_cancellations.map(data.no_of_previous_cancellations.value_counts()) >= 30],
+                     'no_of_previous_cancellations', 'Cancellation Rate by Previous Cancellations', 'previous cancellations', order=False)
+        with b:
+            rate_bar(data, 'repeated_guest', 'New vs Repeat Guests', 'guest type', order=False, rename={0: 'New guest', 1: 'Repeat guest'})
+            rate_bar(data, 'type_of_meal_plan', 'Cancellation Rate by Meal Plan', 'meal plan')
 
-elif page == 'Cancellation Analysis':
-    hero('Cancellation Analysis', 'Cancellation rates, room bookings, and lead-time behavior.', '⚠️')
-    a, b = st.columns(2)
-    with a:
-        rate_bar(data, 'lead_time_group', 'How Far Ahead Do Guests Book? (days)', 'lead time', order=False)
-        adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
-        show(px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status', color_discrete_map=STATUS,
-                    text_auto='.1f', labels={'booking_status': '', 'avg_price_per_room': 'Average price'}),
-             'Average Daily Rate by Status', legend=False)
-        mr = data.groupby('arrival_month').cancel_flag.mean() * 100
-        fig = go.Figure(go.Scatter(x=mr.index, y=mr.values, mode='lines+markers', line=dict(color=C_BUR)))
-        fig.update_xaxes(tickmode='array', tickvals=list(range(1, 13)), ticktext=MONTHS)
-        show(fig, 'Cancellation Rate per Arrival Month (%)')
-    with b:
-        rate_bar(data, 'no_of_special_requests', 'Number of Special Requests', 'special requests', order=False)
-        show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
-                        color='booking_status', color_discrete_map=STATUS, opacity=0.55), 'Lead Time vs Daily Rate (sample)')
-        show(px.box(data, x='booking_status', y='avg_price_per_room', color='booking_status', color_discrete_map=STATUS),
-             'Room Price vs Booking Status', legend=False)
-    show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent', color_discrete_map=STATUS),
-         'Booking Status by Lead Time (%)')
+    with tabs[3]:
+        st.caption('Cancellation rates, room bookings, and lead-time behavior.')
+        a, b = st.columns(2)
+        with a:
+            rate_bar(data, 'lead_time_group', 'How Far Ahead Do Guests Book? (days)', 'lead time', order=False)
+            adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
+            show(px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status', color_discrete_map=STATUS,
+                        text_auto='.1f', labels={'booking_status': '', 'avg_price_per_room': 'Average price'}),
+                 'Average Daily Rate by Status', legend=False)
+            mr = data.groupby('arrival_month').cancel_flag.mean() * 100
+            fig = go.Figure(go.Scatter(x=mr.index, y=mr.values, mode='lines+markers', line=dict(color=C_BUR)))
+            fig.update_xaxes(tickmode='array', tickvals=list(range(1, 13)), ticktext=MONTHS)
+            show(fig, 'Cancellation Rate per Arrival Month (%)')
+        with b:
+            rate_bar(data, 'no_of_special_requests', 'Number of Special Requests', 'special requests', order=False)
+            show(px.scatter(data.sample(min(3000, len(data)), random_state=42), x='lead_time', y='avg_price_per_room',
+                            color='booking_status', color_discrete_map=STATUS, opacity=0.55), 'Lead Time vs Daily Rate (sample)')
+            show(px.box(data, x='booking_status', y='avg_price_per_room', color='booking_status', color_discrete_map=STATUS),
+                 'Room Price vs Booking Status', legend=False)
+        show(px.histogram(data, x='lead_time', color='booking_status', nbins=15, barnorm='percent', color_discrete_map=STATUS),
+             'Booking Status by Lead Time (%)')
 
-elif page == 'Summary':
-    hero('Summary', 'Summary statistics, chi-square tests, and correlations.', '📈')
-    s = data.describe(include='all').T
-    s['missing'] = data.isna().sum()
-    st.dataframe(s.astype(str).replace('nan', ''), height=520)
-    section('Chi-square Test vs Booking Status')
-    rows = []
-    for col in ['type_of_meal_plan', 'room_type_reserved', 'market_segment_type']:
-        tab = pd.crosstab(data[col], data.booking_status)
-        if tab.shape[0] > 1 and tab.shape[1] > 1:
-            chi, p, _, _ = chi2_contingency(tab)
-            rows.append({'Variable': col, 'Chi-square': chi, 'p-value': p,
-                         "Cramér's V": np.sqrt(chi / (tab.to_numpy().sum() * (min(tab.shape) - 1)))})
-    if rows:
-        st.dataframe(soft_table(pd.DataFrame(rows).sort_values("Cramér's V", ascending=False),
-                                {'Chi-square': '{:,.2f}', 'p-value': '{:.2e}', "Cramér's V": '{:.3f}'}, ["Cramér's V"]),
-                     width='stretch', hide_index=True)
-    corr = data.select_dtypes('number').drop(columns=['cancel_flag']).assign(booking_status=data.cancel_flag).corr()
-    fig = go.Figure(go.Heatmap(z=corr.values, x=corr.columns, y=corr.columns, zmin=-1, zmax=1,
-                               colorscale=[[0, C_GRN], [0.5, '#FAF8F3'], [1, C_BUR]], text=np.round(corr.values, 2),
-                               texttemplate='%{text}', textfont=dict(size=9), xgap=4, ygap=4))
-    fig.update_xaxes(tickangle=-40)
-    fig.update_yaxes(autorange='reversed')
-    show(fig, 'Correlation of Numeric Variables', 640)
+    with tabs[4]:
+        st.caption('Summary statistics, chi-square tests, and correlations.')
+        s = data.describe(include='all').T
+        s['missing'] = data.isna().sum()
+        st.dataframe(s.astype(str).replace('nan', ''), height=520)
+        section('Chi-square Test vs Booking Status')
+        rows = []
+        for col in ['type_of_meal_plan', 'room_type_reserved', 'market_segment_type']:
+            tab = pd.crosstab(data[col], data.booking_status)
+            if tab.shape[0] > 1 and tab.shape[1] > 1:
+                chi, p, _, _ = chi2_contingency(tab)
+                rows.append({'Variable': col, 'Chi-square': chi, 'p-value': p,
+                             "Cramér's V": np.sqrt(chi / (tab.to_numpy().sum() * (min(tab.shape) - 1)))})
+        if rows:
+            st.dataframe(soft_table(pd.DataFrame(rows).sort_values("Cramér's V", ascending=False),
+                                    {'Chi-square': '{:,.2f}', 'p-value': '{:.2e}', "Cramér's V": '{:.3f}'}, ["Cramér's V"]),
+                         width='stretch', hide_index=True)
+        corr = data.select_dtypes('number').drop(columns=['cancel_flag']).assign(booking_status=data.cancel_flag).corr()
+        fig = go.Figure(go.Heatmap(z=corr.values, x=corr.columns, y=corr.columns, zmin=-1, zmax=1,
+                                   colorscale=[[0, C_GRN], [0.5, '#FAF8F3'], [1, C_BUR]], text=np.round(corr.values, 2),
+                                   texttemplate='%{text}', textfont=dict(size=9), xgap=4, ygap=4))
+        fig.update_xaxes(tickangle=-40)
+        fig.update_yaxes(autorange='reversed')
+        show(fig, 'Correlation of Numeric Variables', 640)
 
-elif page == 'Data':
-    hero('Data', 'Dataset preview. Follows the filters and pagination in the left panel.', '🗂️')
-    st.dataframe(data[df.columns[:19].tolist() + ['total_nights']].iloc[(ss.page - 1) * per_page:ss.page * per_page],
-                 hide_index=True, height=600)
+    with tabs[5]:
+        st.caption('Dataset preview. Follows the filters and pagination in the left panel.')
+        st.dataframe(data[df.columns[:19].tolist() + ['total_nights']].iloc[(ss.page - 1) * per_page:ss.page * per_page],
+                     hide_index=True, height=600)
 
 elif page == 'Model Performance':
     hero('Model Performance', 'Naive Bayes vs Random Forest, with and without SMOTE-NC. Evaluated on the 20% test data.', '🎯')
