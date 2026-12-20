@@ -538,18 +538,24 @@ def level(p):
 
 
 # ---------------------------------------------------------------- chart helpers
-def show(fig, title, h=400, note=None, legend=None, key=None):
+def show(fig, title, h=400, note=None, legend=None, key=None, play=True, bottom=False):
     kinds = {t.type for t in fig.data}
     style_fig(fig, title, h)
     if legend is not None:
         fig.update_layout(showlegend=legend)
-    if kinds == {'pie'}:
-        style_pie(fig)
-        with_spin(fig)
-    elif kinds == {'bar'}:
-        with_play(fig, 'bar', horizontal=fig.data[0].orientation == 'h')
-    elif kinds == {'scatter'} and all(t.mode and 'lines' in t.mode for t in fig.data):
-        with_play(fig, 'line')
+    if bottom:
+        fig.update_layout(margin=dict(l=24, r=24, t=70, b=130),
+                          legend=dict(orientation='h', x=0.5, xanchor='center', y=-0.22, yanchor='top'))
+    try:
+        if kinds == {'pie'}:
+            style_pie(fig)
+            with_spin(fig)
+        elif kinds == {'bar'}:
+            with_play(fig, 'bar', horizontal=fig.data[0].orientation == 'h')
+        elif play and kinds == {'scatter'} and all(t.mode and 'lines' in t.mode for t in fig.data):
+            with_play(fig, 'line')
+    except Exception:
+        pass  # if a chart cannot be animated, show it without animation
     plot_html(fig)
     if note:
         st.caption(note)
@@ -672,9 +678,9 @@ elif page == 'Exploration':
             show(go.Figure(go.Pie(labels=['Adults', 'Children'], values=people.values, hole=0.55, sort=False, rotation=90,
                                   marker=dict(colors=[C_GRN, C_GOLD], line=dict(color='#fff', width=3)))), 'Adults vs Children', 420)
             adr = data.groupby('market_segment_type', as_index=False).avg_price_per_room.mean()
-            show(px.bar(adr, x='market_segment_type', y='avg_price_per_room', color='market_segment_type', color_discrete_sequence=PALETTE,
-                        text_auto='.0f', labels={'market_segment_type': '', 'avg_price_per_room': 'Average Daily Rate'}),
-                 'Average Daily Rate by Market Segment', legend=False)
+            show(go.Figure(go.Bar(x=adr.market_segment_type, y=adr.avg_price_per_room, marker_color=PALETTE[:len(adr)],
+                                  text=[f'{v:.0f}' for v in adr.avg_price_per_room], textposition='outside')),
+                 'Average Daily Rate by Market Segment')
         with b:
             show(px.histogram(data, x='total_nights', color_discrete_sequence=[C_GOLD]), 'Total Nights Distribution')
             season = data.arrival_month.map(lambda m: ['Winter', 'Spring', 'Summer', 'Autumn'][m % 12 // 3]).value_counts()
@@ -712,9 +718,10 @@ elif page == 'Exploration':
         with a:
             rate_bar(data, 'lead_time_group', 'How Far Ahead Do Guests Book? (days)', 'lead time', order=False)
             adr = data.groupby('booking_status', as_index=False).avg_price_per_room.mean()
-            show(px.bar(adr, x='booking_status', y='avg_price_per_room', color='booking_status', color_discrete_map=STATUS,
-                        text_auto='.1f', labels={'booking_status': '', 'avg_price_per_room': 'Average price'}),
-                 'Average Daily Rate by Status', legend=False)
+            show(go.Figure(go.Bar(x=adr.booking_status, y=adr.avg_price_per_room,
+                                  marker_color=[STATUS[v] for v in adr.booking_status],
+                                  text=[f'{v:.1f}' for v in adr.avg_price_per_room], textposition='outside')),
+                 'Average Daily Rate by Status')
             mr = data.groupby('arrival_month').cancel_flag.mean() * 100
             fig = go.Figure(go.Scatter(x=mr.index, y=mr.values, mode='lines+markers', line=dict(color=C_BUR)))
             fig.update_xaxes(tickmode='array', tickvals=list(range(1, 13)), ticktext=MONTHS)
@@ -775,12 +782,14 @@ elif page == 'Model Performance':
         fig.update_yaxes(title='Actual', autorange='reversed')
         show(fig, f'Confusion Matrix: {m}', 400)
     with b:
+        auc = T['results'].set_index('Model').AUC
+        short = {'Random Forest + SMOTE': 'RF + SMOTE', 'Random Forest': 'RF', 'Naive Bayes + SMOTE': 'NB + SMOTE', 'Naive Bayes': 'NB'}
         fig = go.Figure(go.Scatter(x=[0, 1], y=[0, 1], mode='lines', line=dict(color=C_GRY, dash='dash'), showlegend=False))
         for (n, (fpr, tpr)), col in zip(T['roc'].items(), PALETTE):
-            fig.add_trace(go.Scatter(x=fpr, y=tpr, mode='lines', name=n, line=dict(color=col, width=3)))
-        fig.update_xaxes(title='False Positive Rate')
-        fig.update_yaxes(title='True Positive Rate')
-        show(fig, 'ROC Curves (test data)', 480, legend=True)
+            fig.add_trace(go.Scatter(x=fpr, y=tpr, mode='lines', name=f'{short[n]} ({auc[n]:.3f})', line=dict(color=col, width=3)))
+        fig.update_xaxes(title='False Positive Rate', range=[-0.02, 1.02], tickvals=[0, 0.25, 0.5, 0.75, 1])
+        fig.update_yaxes(title='True Positive Rate', range=[0, 1.04], tickvals=[0, 0.25, 0.5, 0.75, 1])
+        show(fig, 'ROC Curves (test data)', 480, legend=True, play=False, bottom=True)
     imp = importance(T['models'][best], T['X_test'], T['y_test'], len(df)).head(10).iloc[::-1]
     show(go.Figure(go.Bar(y=imp.Feature, x=imp.Importance.clip(lower=0), orientation='h', marker_color=C_GOLD,
                           text=[f'{v:.3f}' for v in imp.Importance], textposition='outside')),
