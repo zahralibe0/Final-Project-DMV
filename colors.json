@@ -1,9 +1,9 @@
 {
-  "gold": "#E2B93B",
-  "red": "#E04256",
-  "green": "#1FB58F",
-  "orange": "#F28C28",
-  "bg": "#0B1630",
-  "panel": "#14264A",
-  "text": "#F6EEDC"
+  "burgundy": "#74182D",
+  "red": "#B5546A",
+  "gold": "#D5AD27",
+  "green": "#5FA58F",
+  "orange": "#E5906A",
+  "bg": "#F5F1E9",
+  "text": "#383838"
 }
