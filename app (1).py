@@ -638,7 +638,7 @@ if data.empty:
 lost = data[data.cancel_flag == 1]
 
 # risk table (test data, follows the filters)
-best = 'Random Forest + SMOTE'
+best = 'Random Forest + SMOTE-NC'
 rt = df.loc[T['X_test'].index, ['Booking_ID', 'arrival_month_date', 'avg_price_per_room', 'total_nights',
                                 'estimated_booking_value', 'cancel_flag', 'booking_status']].copy()
 rt['Cancellation Probability'] = T['prob'][best]
@@ -662,7 +662,7 @@ if page == 'Home':
     show(fig, 'Lost Revenue per Month (estimated)', 380, 'Estimated value = average price × nights stayed. Not actual revenue.')
     a, b = st.columns(2)
     a.markdown(info_card('📖 Background', 'Reservation cancellations lead to lost revenue and make overbooking limits harder '
-                         'to set. This dashboard predicts cancellation risk using Naive Bayes and Random Forest, with and without SMOTE.'),
+                         'to set. This dashboard predicts cancellation risk using Naive Bayes and Random Forest, with and without SMOTE-NC.'),
                unsafe_allow_html=True)
     b.markdown(info_card('🗂️ Dataset', f'<b>{len(df):,} reservations</b> containing stay details, guest information, room types, '
                          'market segments, prices, and booking status.'), unsafe_allow_html=True)
@@ -783,7 +783,7 @@ elif page == 'Model Performance':
         show(fig, f'Confusion Matrix: {m}', 400)
     with b:
         auc = T['results'].set_index('Model').AUC
-        short = {'Random Forest + SMOTE': 'RF + SMOTE', 'Random Forest': 'RF', 'Naive Bayes + SMOTE': 'NB + SMOTE', 'Naive Bayes': 'NB'}
+        short = {'Random Forest + SMOTE-NC': 'RF + SMOTE-NC', 'Random Forest': 'RF', 'Naive Bayes + SMOTE-NC': 'NB + SMOTE-NC', 'Naive Bayes': 'NB'}
         fig = go.Figure(go.Scatter(x=[0, 1], y=[0, 1], mode='lines', line=dict(color=C_GRY, dash='dash'), showlegend=False))
         for (n, (fpr, tpr)), col in zip(T['roc'].items(), PALETTE):
             fig.add_trace(go.Scatter(x=fpr, y=tpr, mode='lines', name=f'{short[n]} ({auc[n]:.3f})', line=dict(color=col, width=3)))
