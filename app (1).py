@@ -513,8 +513,8 @@ def train(d):
         return ImbPipeline(steps).fit(X_tr, y_tr)
 
     rf = lambda: RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1)
-    models = {'Random Forest + SMOTE': build(rf(), True), 'Random Forest': build(rf(), False),
-              'Naive Bayes + SMOTE': build(GaussianNB(), True), 'Naive Bayes': build(GaussianNB(), False)}
+    models = {'Random Forest + SMOTE-NC': build(rf(), True), 'Random Forest': build(rf(), False),
+              'Naive Bayes + SMOTE-NC': build(GaussianNB(), True), 'Naive Bayes': build(GaussianNB(), False)}
     rows, cm, roc, prob = [], {}, {}, {}
     for n, m in models.items():
         p = m.predict_proba(X_te)[:, 1]
